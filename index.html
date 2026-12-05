@@ -80,12 +80,9 @@ button{font-family:inherit;cursor:pointer}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-// ====== À REMPLIR UNE SEULE FOIS : coller la clé publique entre les guillemets ======
 const SUPABASE_URL = "https://lewxpdkwwxbtanxligit.supabase.co";
-const SUPABASE_CLE_PUBLIQUE = "COLLEZ_ICI_LA_CLE_PUBLIQUE";
-// ====================================================================================
-
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_CLE_PUBLIQUE);
+// La clé publique est lue dans le fichier « cle.txt » (collée une seule fois sur GitHub).
+let db = null;
 const $ = (id) => document.getElementById(id);
 let mode = "connexion"; // connexion | creer | oublie
 let enRecuperation = location.hash.includes("type=recovery");
@@ -207,12 +204,26 @@ async function afficherSelonSession() {
   montrer("ecran-connexion");
 }
 
-db.auth.onAuthStateChange((evenement) => {
-  if (evenement === "PASSWORD_RECOVERY") enRecuperation = true;
-  setTimeout(afficherSelonSession, 0);
-});
-reglerMode("connexion");
-afficherSelonSession();
+async function demarrer() {
+  reglerMode("connexion");
+  let cle = "";
+  try {
+    const r = await fetch("cle.txt", { cache: "no-store" });
+    cle = (await r.text()).trim();
+  } catch (e) {}
+  if (!cle.startsWith("sb_publishable_") && !cle.startsWith("eyJ")) {
+    dire("message", "La clé publique n'est pas encore installée (fichier cle.txt).", "err");
+    $("bouton").disabled = true;
+    return;
+  }
+  db = window.supabase.createClient(SUPABASE_URL, cle);
+  db.auth.onAuthStateChange((evenement) => {
+    if (evenement === "PASSWORD_RECOVERY") enRecuperation = true;
+    setTimeout(afficherSelonSession, 0);
+  });
+  afficherSelonSession();
+}
+demarrer();
 </script>
 </body>
 </html>
