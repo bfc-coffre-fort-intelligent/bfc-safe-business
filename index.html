@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="fr" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>BFC Safe Business</title>
+<style>
+:root{--or:#C9A227;--or-fonce:#7A5C00;--texte:#1F1B12;--gris:#5F5B50;--bord:#E6DCC0;--fond-or:#FBF8EE}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--texte);background:#fff;font-size:17px}
+header{border-bottom:2px solid var(--or);padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.marque{font-size:20px;font-weight:700;color:var(--or-fonce)}
+main{max-width:720px;margin:0 auto;padding:24px 18px}
+h1{font-size:28px;margin:0 0 6px}
+p{line-height:1.5}
+.gris{color:var(--gris)}
+.carte{border:1px solid var(--bord);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+input{border:1px solid #C9BE97;border-radius:10px;padding:0 14px;min-height:50px;font-size:17px;font-family:inherit}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--or);color:#1F1A0A;border:0;border-radius:10px;font-weight:700;font-size:18px;min-height:52px;padding:0 24px}
+.btn:disabled{opacity:.6}
+.lien{background:none;border:0;color:var(--or-fonce);font-weight:600;font-size:16px;padding:10px 0;text-align:left;text-decoration:underline}
+.msg{border-radius:10px;padding:12px 14px;font-size:16px;display:none}
+.msg.err{display:block;background:#FBECEC;color:#8A2B2B}
+.msg.ok{display:block;background:#EEF6E8;color:#2F5A1E}
+.client{border:1px solid var(--bord);border-radius:12px;padding:14px 18px;margin-top:10px}
+.client b{font-size:19px;display:block}
+.cache{display:none}
+</style>
+</head>
+<body>
+<header>
+  <span class="marque">BFC Safe Business</span>
+  <span id="qui" class="gris"></span>
+</header>
+<main>
+
+<!-- Écran de connexion -->
+<section id="ecran-connexion">
+  <h1 id="titre-connexion">Connexion</h1>
+  <p class="gris" id="aide-connexion">Entrez l'adresse e-mail et le mot de passe de votre compte.</p>
+  <form class="carte" id="formulaire" autocomplete="on">
+    <label>Adresse e-mail
+      <input type="email" id="email" autocomplete="email" required>
+    </label>
+    <label id="bloc-mdp">Mot de passe
+      <input type="password" id="mdp" autocomplete="current-password" minlength="8">
+    </label>
+    <div class="msg" id="message"></div>
+    <button class="btn" id="bouton" type="submit">Se connecter</button>
+    <button class="lien" type="button" id="lien-oublie">Mot de passe oublié ?</button>
+    <button class="lien" type="button" id="lien-creer">Première connexion ? Créer mon mot de passe</button>
+  </form>
+</section>
+
+<!-- Nouveau mot de passe (après le lien reçu par e-mail) -->
+<section id="ecran-nouveau" class="cache">
+  <h1>Nouveau mot de passe</h1>
+  <p class="gris">Choisissez un mot de passe d'au moins 8 caractères.</p>
+  <form class="carte" id="formulaire-nouveau">
+    <label>Nouveau mot de passe
+      <input type="password" id="mdp-nouveau" autocomplete="new-password" minlength="8" required>
+    </label>
+    <div class="msg" id="message-nouveau"></div>
+    <button class="btn" type="submit">Enregistrer</button>
+  </form>
+</section>
+
+<!-- Accueil du cabinet -->
+<section id="ecran-accueil" class="cache">
+  <h1 id="nom-cabinet">Mes clients</h1>
+  <p class="gris" id="sous-titre"></p>
+  <div id="liste"></div>
+  <p><button class="lien" id="deconnexion" type="button">Se déconnecter</button></p>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// ====== À REMPLIR UNE SEULE FOIS : coller la clé publique entre les guillemets ======
+const SUPABASE_URL = "https://lewxpdkwwxbtanxligit.supabase.co";
+const SUPABASE_CLE_PUBLIQUE = "COLLEZ_ICI_LA_CLE_PUBLIQUE";
+// ====================================================================================
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_CLE_PUBLIQUE);
+const $ = (id) => document.getElementById(id);
+let mode = "connexion"; // connexion | creer | oublie
+let enRecuperation = location.hash.includes("type=recovery");
+
+function montrer(nom) {
+  for (const e of ["ecran-connexion", "ecran-nouveau", "ecran-accueil"]) {
+    $(e).classList.toggle("cache", e !== nom);
+  }
+}
+function dire(id, texte, type) {
+  const m = $(id);
+  m.className = "msg" + (texte ? " " + type : "");
+  m.textContent = texte || "";
+}
+function traduireErreur(e) {
+  const t = (e && e.message || "").toLowerCase();
+  if (t.includes("invalid login")) return "Adresse e-mail ou mot de passe incorrect.";
+  if (t.includes("email not confirmed")) return "Votre adresse n'est pas encore confirmée. Ouvrez le message reçu par e-mail.";
+  if (t.includes("rate limit") || t.includes("too many")) return "Trop d'essais. Patientez quelques minutes puis recommencez.";
+  if (t.includes("password") && t.includes("6")) return "Le mot de passe est trop court.";
+  if (t.includes("network") || t.includes("fetch")) return "Connexion impossible. Vérifiez votre réseau et réessayez.";
+  return "Une erreur est survenue. Réessayez dans un instant.";
+}
+
+function reglerMode(m) {
+  mode = m;
+  dire("message", "");
+  const c = m === "connexion";
+  $("titre-connexion").textContent = c ? "Connexion" : m === "creer" ? "Créer mon mot de passe" : "Mot de passe oublié";
+  $("aide-connexion").textContent = c
+    ? "Entrez l'adresse e-mail et le mot de passe de votre compte."
+    : m === "creer"
+      ? "Utilisez l'adresse e-mail à laquelle votre cabinet vous a invité, puis choisissez un mot de passe. Vous recevrez un message pour confirmer."
+      : "Entrez votre adresse e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.";
+  $("bloc-mdp").style.display = m === "oublie" ? "none" : "";
+  $("mdp").required = m !== "oublie";
+  $("mdp").autocomplete = m === "creer" ? "new-password" : "current-password";
+  $("bouton").textContent = c ? "Se connecter" : m === "creer" ? "Créer mon accès" : "Envoyer le lien";
+  $("lien-oublie").style.display = c ? "" : "none";
+  $("lien-creer").textContent = c ? "Première connexion ? Créer mon mot de passe" : "← Retour à la connexion";
+}
+
+$("lien-oublie").onclick = () => reglerMode("oublie");
+$("lien-creer").onclick = () => reglerMode(mode === "connexion" ? "creer" : "connexion");
+
+$("formulaire").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const email = $("email").value.trim().toLowerCase();
+  const mdp = $("mdp").value;
+  const retour = location.origin + location.pathname;
+  $("bouton").disabled = true;
+  dire("message", "");
+  try {
+    if (mode === "connexion") {
+      const { error } = await db.auth.signInWithPassword({ email, password: mdp });
+      if (error) throw error;
+    } else if (mode === "creer") {
+      if (mdp.length < 8) { dire("message", "Le mot de passe doit avoir au moins 8 caractères.", "err"); return; }
+      const { error } = await db.auth.signUp({ email, password: mdp, options: { emailRedirectTo: retour } });
+      if (error) throw error;
+      dire("message", "Message envoyé. Ouvrez-le et touchez le lien pour confirmer votre adresse, puis revenez vous connecter.", "ok");
+    } else {
+      const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: retour });
+      if (error) throw error;
+      dire("message", "Si cette adresse existe, un lien vient d'être envoyé.", "ok");
+    }
+  } catch (e) {
+    dire("message", traduireErreur(e), "err");
+  } finally {
+    $("bouton").disabled = false;
+  }
+};
+
+$("formulaire-nouveau").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const { error } = await db.auth.updateUser({ password: $("mdp-nouveau").value });
+  if (error) { dire("message-nouveau", traduireErreur(error), "err"); return; }
+  enRecuperation = false;
+  history.replaceState(null, "", location.pathname);
+  await afficherSelonSession();
+};
+
+$("deconnexion").onclick = async () => { await db.auth.signOut(); };
+
+async function afficherAccueil(session) {
+  $("qui").textContent = session.user.email;
+  montrer("ecran-accueil");
+  $("liste").textContent = "Chargement…";
+  const { data: moi, error: e1 } = await db.from("membres")
+    .select("role, cabinets(nom)").eq("user_id", session.user.id).eq("statut", "actif").maybeSingle();
+  if (e1) { $("liste").textContent = "Impossible de charger vos informations. Réessayez."; return; }
+  if (!moi) {
+    $("nom-cabinet").textContent = "Aucun cabinet";
+    $("sous-titre").textContent = "Votre adresse n'est rattachée à aucun cabinet. Demandez au responsable de votre cabinet de vous inviter.";
+    $("liste").textContent = "";
+    return;
+  }
+  $("nom-cabinet").textContent = "Mes clients";
+  const { data: ent, error: e2 } = await db.from("entreprises").select("id, nom, secteur").order("nom");
+  if (e2) { $("liste").textContent = "Impossible de charger les clients. Réessayez."; return; }
+  $("sous-titre").textContent = moi.cabinets.nom + " · " + (moi.role === "responsable" ? "Responsable" : "Collaborateur") +
+    " · " + ent.length + (ent.length > 1 ? " entreprises clientes" : " entreprise cliente");
+  $("liste").textContent = "";
+  for (const e of ent) {
+    const d = document.createElement("div");
+    d.className = "client";
+    const b = document.createElement("b"); b.textContent = e.nom;
+    const s = document.createElement("span"); s.className = "gris"; s.textContent = e.secteur || "";
+    d.append(b, s);
+    $("liste").appendChild(d);
+  }
+}
+
+async function afficherSelonSession() {
+  const { data: { session } } = await db.auth.getSession();
+  if (enRecuperation && session) { $("qui").textContent = ""; montrer("ecran-nouveau"); return; }
+  if (session) { await afficherAccueil(session); return; }
+  $("qui").textContent = "";
+  montrer("ecran-connexion");
+}
+
+db.auth.onAuthStateChange((evenement) => {
+  if (evenement === "PASSWORD_RECOVERY") enRecuperation = true;
+  setTimeout(afficherSelonSession, 0);
+});
+reglerMode("connexion");
+afficherSelonSession();
+</script>
+</body>
+</html>
