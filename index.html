@@ -27,6 +27,14 @@ button{font-family:inherit;cursor:pointer}
 .msg.ok{display:block;background:#EEF6E8;color:#2F5A1E}
 .client{border:1px solid var(--bord);border-radius:12px;padding:14px 18px;margin-top:10px}
 .client b{font-size:19px;display:block}
+button.client{display:block;width:100%;text-align:left;background:#fff;font-size:17px;color:inherit}
+.dossier{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid var(--bord);border-radius:12px;padding:16px 18px;margin-top:10px;font-size:19px;font-weight:600;color:var(--texte);min-height:60px}
+.dossier .fleche{color:var(--or-fonce);font-size:22px}
+.dossier.special{background:var(--fond-or);border-color:var(--or)}
+.chemin{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:6px 0 12px;font-size:16px}
+.chemin button{background:none;border:0;padding:6px 0;color:var(--or-fonce);font-weight:600;font-size:16px;text-decoration:underline}
+.chemin span{color:var(--gris)}
+.vide{border:1px dashed var(--bord);border-radius:12px;padding:18px;color:var(--gris);margin-top:10px}
 .cache{display:none}
 </style>
 </head>
@@ -91,6 +99,15 @@ button{font-family:inherit;cursor:pointer}
   <p><button class="lien" id="deconnexion" type="button">Se déconnecter</button></p>
 </section>
 
+<!-- Intérieur d'une entreprise cliente -->
+<section id="ecran-client" class="cache">
+  <p><button class="lien" id="retour-clients" type="button">← Mes clients</button></p>
+  <h1 id="nom-client"></h1>
+  <p class="gris" id="secteur-client"></p>
+  <div class="chemin" id="chemin"></div>
+  <div id="liste-dossiers"></div>
+</section>
+
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -103,7 +120,7 @@ let mode = "connexion"; // connexion | creer | oublie
 let enRecuperation = location.hash.includes("type=recovery");
 
 function montrer(nom) {
-  for (const e of ["ecran-connexion", "ecran-nouveau", "ecran-code", "ecran-accueil"]) {
+  for (const e of ["ecran-connexion", "ecran-nouveau", "ecran-code", "ecran-accueil", "ecran-client"]) {
     $(e).classList.toggle("cache", e !== nom);
   }
 }
@@ -271,12 +288,75 @@ async function afficherAccueil(session) {
     " · " + ent.length + (ent.length > 1 ? " entreprises clientes" : " entreprise cliente");
   $("liste").textContent = "";
   for (const e of ent) {
-    const d = document.createElement("div");
+    const d = document.createElement("button");
+    d.type = "button";
     d.className = "client";
+    d.onclick = () => ouvrirClient(e);
     const b = document.createElement("b"); b.textContent = e.nom;
     const s = document.createElement("span"); s.className = "gris"; s.textContent = e.secteur || "";
     d.append(b, s);
     $("liste").appendChild(d);
+  }
+}
+
+// ---- Intérieur d'une entreprise cliente : navigation dans les dossiers ----
+let clientCourant = null;
+let tousDossiers = [];
+
+$("retour-clients").onclick = async () => {
+  const { data: { session } } = await db.auth.getSession();
+  if (session) afficherAccueil(session);
+};
+
+async function ouvrirClient(e) {
+  clientCourant = e;
+  $("nom-client").textContent = e.nom;
+  $("secteur-client").textContent = e.secteur || "";
+  $("chemin").textContent = "";
+  $("liste-dossiers").textContent = "Chargement…";
+  montrer("ecran-client");
+  const { data, error } = await db.from("dossiers")
+    .select("id, parent_id, nom, ordre, a_classer").eq("entreprise_id", e.id).order("ordre");
+  if (error) { $("liste-dossiers").textContent = "Impossible de charger les dossiers. Réessayez."; return; }
+  tousDossiers = data;
+  afficherDossier(null);
+}
+
+function afficherDossier(id) {
+  // chemin (fil d'Ariane)
+  const chaine = [];
+  for (let c = id && tousDossiers.find((d) => d.id === id); c; c = c.parent_id && tousDossiers.find((d) => d.id === c.parent_id)) chaine.unshift(c);
+  const ch = $("chemin");
+  ch.textContent = "";
+  const racine = document.createElement("button");
+  racine.type = "button"; racine.textContent = "Dossiers"; racine.onclick = () => afficherDossier(null);
+  ch.appendChild(racine);
+  chaine.forEach((c, i) => {
+    const sep = document.createElement("span"); sep.textContent = "›"; ch.appendChild(sep);
+    if (i === chaine.length - 1) { const t = document.createElement("b"); t.textContent = c.nom; ch.appendChild(t); }
+    else { const b = document.createElement("button"); b.type = "button"; b.textContent = c.nom; b.onclick = () => afficherDossier(c.id); ch.appendChild(b); }
+  });
+  // contenu
+  const liste = $("liste-dossiers");
+  liste.textContent = "";
+  const enfants = tousDossiers.filter((d) => (d.parent_id || null) === id)
+    .sort((a, b) => a.ordre - b.ordre);
+  if (!enfants.length) {
+    const v = document.createElement("div"); v.className = "vide"; v.textContent = "Ce dossier est vide pour l'instant.";
+    liste.appendChild(v);
+    return;
+  }
+  for (const d of enfants) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "dossier" + (d.a_classer ? " special" : "");
+    const n = document.createElement("span"); n.textContent = (d.a_classer ? "📥 " : "") + d.nom;
+    const f = document.createElement("span"); f.className = "fleche";
+    const aSous = tousDossiers.some((x) => x.parent_id === d.id);
+    f.textContent = aSous ? "›" : "";
+    b.append(n, f);
+    b.onclick = () => afficherDossier(d.id);
+    liste.appendChild(b);
   }
 }
 
