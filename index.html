@@ -34,6 +34,13 @@ button.client{display:block;width:100%;text-align:left;background:#fff;font-size
 .chemin{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:6px 0 12px;font-size:16px}
 .chemin button{background:none;border:0;padding:6px 0;color:var(--or-fonce);font-weight:600;font-size:16px;text-decoration:underline}
 .chemin span{color:var(--gris)}
+.doc{border:1px solid var(--bord);border-radius:12px;padding:14px 18px;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.doc b{font-size:18px;word-break:break-word}
+.doc .btn{min-height:46px;font-size:16px;align-self:flex-start}
+.depots{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.depots div{font-size:16px;border-radius:10px;padding:10px 12px;background:var(--fond-or)}
+.depots .ok{background:#EEF6E8;color:#2F5A1E}.depots .ko{background:#FBECEC;color:#8A2B2B}
+h2{font-size:20px;margin:22px 0 4px}
 .vide{border:1px dashed var(--bord);border-radius:12px;padding:18px;color:var(--gris);margin-top:10px}
 .cache{display:none}
 </style>
@@ -106,6 +113,13 @@ button.client{display:block;width:100%;text-align:left;background:#fff;font-size
   <p class="gris" id="secteur-client"></p>
   <div class="chemin" id="chemin"></div>
   <div id="liste-dossiers"></div>
+  <div id="bloc-docs"></div>
+  <div id="zone-depot" style="margin-top:20px">
+    <input type="file" id="fichiers" multiple class="cache">
+    <button class="btn" id="bouton-depot" type="button">Ajouter des fichiers</button>
+    <p class="gris" id="aide-depot" style="margin:8px 0 0"></p>
+    <div class="depots" id="depots"></div>
+  </div>
 </section>
 
 </main>
@@ -302,6 +316,19 @@ async function afficherAccueil(session) {
 // ---- Intérieur d'une entreprise cliente : navigation dans les dossiers ----
 let clientCourant = null;
 let tousDossiers = [];
+let tousDocs = [];
+let dossierCourant = null;
+
+const TAILLE_MAX = 524288000;
+function lisibleTaille(n) {
+  if (n < 1024) return n + " o";
+  if (n < 1048576) return Math.round(n / 1024) + " Ko";
+  if (n < 1073741824) return (n / 1048576).toFixed(1).replace(".", ",") + " Mo";
+  return (n / 1073741824).toFixed(2).replace(".", ",") + " Go";
+}
+function lisibleDate(iso) {
+  return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+}
 
 $("retour-clients").onclick = async () => {
   const { data: { session } } = await db.auth.getSession();
@@ -319,10 +346,77 @@ async function ouvrirClient(e) {
     .select("id, parent_id, nom, ordre, a_classer").eq("entreprise_id", e.id).order("ordre");
   if (error) { $("liste-dossiers").textContent = "Impossible de charger les dossiers. Réessayez."; return; }
   tousDossiers = data;
+  $("depots").textContent = "";
+  await chargerDocs();
   afficherDossier(null);
 }
 
-function afficherDossier(id) {
+async function chargerDocs() {
+  const { data, error } = await db.from("documents")
+    .select("id, dossier_id, nom, taille, type_mime, chemin, ajoute_le")
+    .eq("entreprise_id", clientCourant.id).order("ajoute_le", { ascending: false });
+  tousDocs = error ? [] : data;
+}
+
+async function telecharger(doc) {
+  const { data, error } = await db.storage.from("documents").createSignedUrl(doc.chemin, 120, { download: doc.nom });
+  if (error || !data) { alert("Téléchargement impossible. Réessayez."); return; }
+  location.href = data.signedUrl;
+}
+
+function ligneDepot(texte, classe) {
+  const d = document.createElement("div");
+  if (classe) d.className = classe;
+  d.textContent = texte;
+  $("depots").appendChild(d);
+  return d;
+}
+
+function texteErreurDepot(e) {
+  const t = (e && e.message) || "";
+  if (t.includes("FICHIER_TROP_GROS") || t.toLowerCase().includes("exceeded the maximum")) return "fichier trop gros (500 Mo maximum)";
+  if (t.includes("NON_AUTORISE")) return "accès refusé";
+  if (t.includes("FICHIER_VIDE")) return "fichier vide";
+  return "échec de l'envoi";
+}
+
+$("bouton-depot").onclick = () => $("fichiers").click();
+$("fichiers").onchange = async () => {
+  const fichiers = Array.from($("fichiers").files);
+  $("fichiers").value = "";
+  if (!fichiers.length) return;
+  const cible = dossierCourant || (tousDossiers.find((d) => d.a_classer) || {}).id;
+  if (!cible) return;
+  $("bouton-depot").disabled = true;
+  $("depots").textContent = "";
+  let reussis = 0;
+  for (let i = 0; i < fichiers.length; i++) {
+    const f = fichiers[i];
+    const ligne = ligneDepot("Envoi " + (i + 1) + "/" + fichiers.length + " : " + f.name + " …");
+    try {
+      if (f.size === 0) throw new Error("FICHIER_VIDE");
+      if (f.size > TAILLE_MAX) throw new Error("FICHIER_TROP_GROS");
+      const { data: p, error: e1 } = await db.rpc("preparer_depot", {
+        p_dossier: cible, p_nom: f.name, p_taille: f.size, p_type: f.type || null });
+      if (e1) throw e1;
+      const { error: e2 } = await db.storage.from("documents").upload(p.chemin, f, {
+        contentType: f.type || "application/octet-stream", upsert: false });
+      if (e2) throw e2;
+      const { error: e3 } = await db.rpc("confirmer_depot", { p_id: p.id });
+      if (e3) throw e3;
+      ligne.className = "ok"; ligne.textContent = "✓ " + f.name;
+      reussis++;
+    } catch (e) {
+      ligne.className = "ko"; ligne.textContent = "✗ " + f.name + " : " + texteErreurDepot(e);
+    }
+  }
+  $("bouton-depot").disabled = false;
+  if (reussis) { await chargerDocs(); afficherDossier(dossierCourant, true); }
+};
+
+function afficherDossier(id, garderDepots) {
+  dossierCourant = id;
+  if (!garderDepots) $("depots").textContent = "";
   // chemin (fil d'Ariane)
   const chaine = [];
   for (let c = id && tousDossiers.find((d) => d.id === id); c; c = c.parent_id && tousDossiers.find((d) => d.id === c.parent_id)) chaine.unshift(c);
@@ -341,10 +435,31 @@ function afficherDossier(id) {
   liste.textContent = "";
   const enfants = tousDossiers.filter((d) => (d.parent_id || null) === id)
     .sort((a, b) => a.ordre - b.ordre);
-  if (!enfants.length) {
+  const blocDocs = $("bloc-docs");
+  blocDocs.textContent = "";
+  const docs = tousDocs.filter((x) => x.dossier_id === id);
+  const aClasser = (tousDossiers.find((d) => d.a_classer) || {}).id;
+  const dest = id ? (tousDossiers.find((d) => d.id === id) || {}).nom : "À classer";
+  $("bouton-depot").textContent = id ? "Ajouter des fichiers ici" : "Ajouter des fichiers (dans « À classer »)";
+  $("aide-depot").textContent = "Vous pouvez en choisir plusieurs à la fois. " + (id ? "Ils iront dans « " + dest + " »." : "Vous les rangerez ensuite.");
+  if (!enfants.length && !docs.length) {
     const v = document.createElement("div"); v.className = "vide"; v.textContent = "Ce dossier est vide pour l'instant.";
     liste.appendChild(v);
-    return;
+  }
+  if (docs.length) {
+    const h = document.createElement("h2");
+    h.textContent = docs.length + (docs.length > 1 ? " documents" : " document");
+    blocDocs.appendChild(h);
+    for (const d of docs) {
+      const c = document.createElement("div"); c.className = "doc";
+      const n = document.createElement("b"); n.textContent = d.nom;
+      const m = document.createElement("span"); m.className = "gris";
+      m.textContent = lisibleTaille(d.taille) + " · ajouté le " + lisibleDate(d.ajoute_le);
+      const bt = document.createElement("button"); bt.type = "button"; bt.className = "btn"; bt.textContent = "Télécharger";
+      bt.onclick = () => telecharger(d);
+      c.append(n, m, bt);
+      blocDocs.appendChild(c);
+    }
   }
   for (const d of enfants) {
     const b = document.createElement("button");
