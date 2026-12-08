@@ -68,6 +68,21 @@ button{font-family:inherit;cursor:pointer}
   </form>
 </section>
 
+<!-- Code de confirmation reçu par e-mail -->
+<section id="ecran-code" class="cache">
+  <h1>Code de confirmation</h1>
+  <p class="gris" id="aide-code">Nous envoyons un code à 6 chiffres à votre adresse e-mail.</p>
+  <form class="carte" id="formulaire-code" autocomplete="off">
+    <label id="bloc-code">Code reçu par e-mail
+      <input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" required>
+    </label>
+    <div class="msg" id="message-code"></div>
+    <button class="btn" id="bouton-code" type="submit">Valider</button>
+    <button class="lien" type="button" id="lien-renvoyer">Renvoyer le code</button>
+    <button class="lien" type="button" id="lien-sortir">Se déconnecter</button>
+  </form>
+</section>
+
 <!-- Accueil du cabinet -->
 <section id="ecran-accueil" class="cache">
   <h1 id="nom-cabinet">Mes clients</h1>
@@ -88,7 +103,7 @@ let mode = "connexion"; // connexion | creer | oublie
 let enRecuperation = location.hash.includes("type=recovery");
 
 function montrer(nom) {
-  for (const e of ["ecran-connexion", "ecran-nouveau", "ecran-accueil"]) {
+  for (const e of ["ecran-connexion", "ecran-nouveau", "ecran-code", "ecran-accueil"]) {
     $(e).classList.toggle("cache", e !== nom);
   }
 }
@@ -166,6 +181,75 @@ $("formulaire-nouveau").onsubmit = async (ev) => {
 };
 
 $("deconnexion").onclick = async () => { await db.auth.signOut(); };
+$("lien-sortir").onclick = async () => { await db.auth.signOut(); };
+
+// ---- Code de confirmation par e-mail ----
+let codeDejaDemande = false;
+let nonRattache = false;
+
+function texteErreurCode(e) {
+  const t = (e && e.message || "");
+  if (t.includes("TROP_VITE")) return "Un code vient déjà d'être envoyé. Utilisez-le, ou patientez une minute avant d'en demander un autre.";
+  if (t.includes("TROP_DE_CODES")) return "Trop de codes demandés. Patientez environ une heure puis recommencez.";
+  if (t.includes("CLE_ENVOI_ABSENTE")) return "L'envoi des codes n'est pas encore configuré. Contactez BFC Consulting.";
+  return "Le code n'a pas pu être envoyé. Réessayez dans un instant.";
+}
+
+async function demanderCode(session, forcer) {
+  if (codeDejaDemande && !forcer) return;
+  codeDejaDemande = true;
+  dire("message-code", "");
+  const { error } = await db.rpc("demander_code");
+  if (error) {
+    if ((error.message || "").includes("NON_AUTORISE")) {
+      nonRattache = true;
+      $("aide-code").textContent = "Votre adresse n'est rattachée à aucun cabinet. Demandez au responsable de votre cabinet de vous inviter.";
+      $("bloc-code").style.display = "none";
+      $("bouton-code").style.display = "none";
+      $("lien-renvoyer").style.display = "none";
+      return;
+    }
+    dire("message-code", texteErreurCode(error), (error.message || "").includes("TROP_VITE") ? "ok" : "err");
+    return;
+  }
+  dire("message-code", "Code envoyé. Regardez aussi dans les courriers indésirables.", "ok");
+}
+
+function afficherEcranCode(session) {
+  $("qui").textContent = session.user.email;
+  $("aide-code").textContent = "Nous envoyons un code à 6 chiffres à " + session.user.email + ". Il est valable 10 minutes.";
+  if (!nonRattache) {
+    $("bloc-code").style.display = "";
+    $("bouton-code").style.display = "";
+    $("lien-renvoyer").style.display = "";
+  }
+  if ($("ecran-code").classList.contains("cache")) $("code").value = "";
+  montrer("ecran-code");
+  if (!nonRattache) demanderCode(session, false);
+}
+
+$("lien-renvoyer").onclick = async () => {
+  const { data: { session } } = await db.auth.getSession();
+  if (session) demanderCode(session, true);
+};
+
+$("formulaire-code").onsubmit = async (ev) => {
+  ev.preventDefault();
+  $("bouton-code").disabled = true;
+  dire("message-code", "");
+  try {
+    const { data, error } = await db.rpc("verifier_code", { p_code: $("code").value });
+    if (error) throw error;
+    if (data === "ok") { await afficherSelonSession(); return; }
+    if (data === "incorrect") dire("message-code", "Code incorrect. Vérifiez et réessayez.", "err");
+    else if (data === "trop_essais") dire("message-code", "Trop d'essais. Touchez « Renvoyer le code » pour en recevoir un nouveau.", "err");
+    else dire("message-code", "Ce code a expiré. Touchez « Renvoyer le code » pour en recevoir un nouveau.", "err");
+  } catch (e) {
+    dire("message-code", "Vérification impossible. Réessayez dans un instant.", "err");
+  } finally {
+    $("bouton-code").disabled = false;
+  }
+};
 
 async function afficherAccueil(session) {
   $("qui").textContent = session.user.email;
@@ -199,7 +283,14 @@ async function afficherAccueil(session) {
 async function afficherSelonSession() {
   const { data: { session } } = await db.auth.getSession();
   if (enRecuperation && session) { $("qui").textContent = ""; montrer("ecran-nouveau"); return; }
-  if (session) { await afficherAccueil(session); return; }
+  if (session) {
+    const { data: ok } = await db.rpc("session_verifiee");
+    if (ok === true) { await afficherAccueil(session); return; }
+    afficherEcranCode(session);
+    return;
+  }
+  codeDejaDemande = false;
+  nonRattache = false;
   $("qui").textContent = "";
   montrer("ecran-connexion");
 }
