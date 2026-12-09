@@ -117,8 +117,32 @@ select{border:1px solid #C9BE97;border-radius:10px;padding:0 14px;min-height:50p
   <p class="gris" id="sous-titre"></p>
   <p><button class="btn" id="bouton-ajout" type="button" style="width:100%">+ Ajouter une entreprise cliente</button></p>
   <p><button class="btn2" id="bouton-equipe" type="button" style="width:100%;display:none">👥 Mon équipe</button></p>
+  <p><button class="btn2" id="bouton-admin" type="button" style="width:100%;display:none">🛠 Administration BFC</button></p>
   <div id="liste"></div>
   <p><button class="lien" id="deconnexion" type="button">Se déconnecter</button></p>
+</section>
+
+<!-- Administration BFC -->
+<section id="ecran-admin" class="cache">
+  <p><button class="lien" id="retour-admin" type="button" style="display:none">← Mes clients</button></p>
+  <h1>Administration BFC</h1>
+  <p class="gris">Les cabinets abonnés. Vous voyez des chiffres, jamais leurs dossiers ni leurs documents.</p>
+  <div id="liste-cabinets"></div>
+  <h2>Créer un cabinet</h2>
+  <form class="carte" id="formulaire-cabinet" autocomplete="off">
+    <label>Nom du cabinet
+      <input type="text" id="cabinet-nom" maxlength="120" required>
+    </label>
+    <label>E-mail du responsable
+      <input type="email" id="cabinet-email" required>
+    </label>
+    <label>Nom du responsable (facultatif)
+      <input type="text" id="cabinet-resp" maxlength="80">
+    </label>
+    <div class="msg" id="message-cabinet"></div>
+    <button class="btn" id="bouton-cabinet" type="submit">Créer le cabinet</button>
+  </form>
+  <p><button class="lien" id="deconnexion-admin" type="button">Se déconnecter</button></p>
 </section>
 
 <!-- Mon équipe (responsable) -->
@@ -214,13 +238,14 @@ let db = null;
 const $ = (id) => document.getElementById(id);
 let utilisateurAffiche = null; // personne déjà connectée et vérifiée à l'écran
 let monRole = null;
+let estAdmin = false;
 let monCabinetId = null;
 let monUserId = null;
 let mode = "connexion"; // connexion | creer | oublie
 let enRecuperation = location.hash.includes("type=recovery");
 
 function montrer(nom) {
-  for (const e of ["ecran-connexion", "ecran-nouveau", "ecran-code", "ecran-accueil", "ecran-equipe", "ecran-ajout", "ecran-client"]) {
+  for (const e of ["ecran-connexion", "ecran-nouveau", "ecran-code", "ecran-accueil", "ecran-admin", "ecran-equipe", "ecran-ajout", "ecran-client"]) {
     $(e).classList.toggle("cache", e !== nom);
   }
 }
@@ -372,12 +397,16 @@ async function afficherAccueil(session) {
   $("qui").textContent = session.user.email;
   montrer("ecran-accueil");
   $("liste").textContent = "Chargement…";
-  const [rMoi, rEnt] = await Promise.all([
+  const [rMoi, rEnt, rAdm] = await Promise.all([
     db.from("membres").select("role, cabinet_id, cabinets(nom)").eq("user_id", session.user.id).eq("statut", "actif").maybeSingle(),
-    db.from("entreprises").select("id, nom, secteur").order("nom")
+    db.from("entreprises").select("id, nom, secteur").order("nom"),
+    db.rpc("je_suis_admin_bfc")
   ]);
+  estAdmin = rAdm.data === true;
+  $("bouton-admin").style.display = estAdmin ? "" : "none";
   const { data: moi, error: e1 } = rMoi;
   if (e1) { $("liste").textContent = "Impossible de charger vos informations. Réessayez."; return; }
+  if (!moi && estAdmin) { ouvrirAdmin(false); return; }
   if (!moi) {
     $("nom-cabinet").textContent = "Aucun cabinet";
     $("sous-titre").textContent = "Votre adresse n'est rattachée à aucun cabinet. Demandez au responsable de votre cabinet de vous inviter.";
@@ -403,6 +432,58 @@ async function afficherAccueil(session) {
     $("liste").appendChild(d);
   }
 }
+
+// ---- Administration BFC ----
+$("bouton-admin").onclick = () => ouvrirAdmin(true);
+$("deconnexion-admin").onclick = async () => { await db.auth.signOut(); };
+$("retour-admin").onclick = async () => {
+  const { data: { session } } = await db.auth.getSession();
+  if (session) afficherAccueil(session);
+};
+
+async function ouvrirAdmin(avecRetour) {
+  montrer("ecran-admin");
+  $("retour-admin").style.display = avecRetour ? "" : "none";
+  dire("message-cabinet", "");
+  const liste = $("liste-cabinets");
+  liste.textContent = "Chargement…";
+  const { data, error } = await db.rpc("admin_liste_cabinets");
+  if (error) { liste.textContent = "Impossible de charger les cabinets. Réessayez."; return; }
+  liste.textContent = "";
+  if (!data.length) { const v = document.createElement("div"); v.className = "vide"; v.textContent = "Aucun cabinet pour l'instant."; liste.appendChild(v); }
+  for (const c of data) {
+    const d = document.createElement("div"); d.className = "membre";
+    const n = document.createElement("b"); n.textContent = c.nom;
+    const r = document.createElement("span"); r.className = "gris"; r.textContent = "Responsable(s) : " + (c.responsables || "—");
+    const k = document.createElement("span");
+    k.textContent = c.nb_membres + (c.nb_membres > 1 ? " personnes" : " personne") + " · " + c.nb_entreprises +
+      (c.nb_entreprises > 1 ? " clients" : " client") + " · " + c.nb_documents + (c.nb_documents > 1 ? " documents" : " document") +
+      " · " + lisibleTaille(Number(c.octets));
+    const dt = document.createElement("span"); dt.className = "gris"; dt.textContent = "Créé le " + lisibleDate(c.cree_le);
+    d.append(n, r, k, dt);
+    liste.appendChild(d);
+  }
+}
+
+$("formulaire-cabinet").onsubmit = async (ev) => {
+  ev.preventDefault();
+  $("bouton-cabinet").disabled = true;
+  dire("message-cabinet", "");
+  const email = $("cabinet-email").value.trim().toLowerCase();
+  const { error } = await db.rpc("creer_cabinet", {
+    p_nom: $("cabinet-nom").value.trim(), p_email_responsable: email, p_nom_responsable: $("cabinet-resp").value.trim() || null });
+  $("bouton-cabinet").disabled = false;
+  if (error) {
+    const t = error.message || "";
+    dire("message-cabinet", t.includes("DEJA_MEMBRE") ? "Cette personne appartient déjà à un cabinet."
+      : t.includes("duplicate") ? "Un cabinet ou un responsable existe déjà avec ces informations."
+      : "Le cabinet n'a pas pu être créé. Réessayez.", "err");
+    return;
+  }
+  $("formulaire-cabinet").reset();
+  await ouvrirAdmin($("retour-admin").style.display !== "none");
+  dire("message-cabinet", "Cabinet créé. Dites au responsable d'ouvrir business.coffre-bfc.com, de toucher « Première connexion ? Créer mon mot de passe », puis d'utiliser l'adresse " + email + ".", "ok");
+};
 
 // ---- Mon équipe (responsable) ----
 let equipe = [], tousClients = [], acces = [], membreAcces = null;
