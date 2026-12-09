@@ -41,6 +41,12 @@ button.client{display:block;width:100%;text-align:left;background:#fff;font-size
 .depots div{font-size:16px;border-radius:10px;padding:10px 12px;background:var(--fond-or)}
 .depots .ok{background:#EEF6E8;color:#2F5A1E}.depots .ko{background:#FBECEC;color:#8A2B2B}
 h2{font-size:20px;margin:22px 0 4px}
+.doc label{flex-direction:row;align-items:center;gap:12px;font-weight:400}
+.doc input[type=checkbox]{width:26px;height:26px;min-height:0;padding:0;flex:none;accent-color:#7A5C00}
+.barre{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.btn2{background:#fff;border:2px solid var(--or);border-radius:10px;font-weight:700;font-size:16px;min-height:46px;padding:0 16px;color:var(--texte)}
+.choix{margin-top:14px}
+.choix button.dossier{font-size:17px;min-height:52px}
 .vide{border:1px dashed var(--bord);border-radius:12px;padding:18px;color:var(--gris);margin-top:10px}
 .cache{display:none}
 </style>
@@ -114,6 +120,11 @@ h2{font-size:20px;margin:22px 0 4px}
   <div class="chemin" id="chemin"></div>
   <div id="liste-dossiers"></div>
   <div id="bloc-docs"></div>
+  <div class="carte choix cache" id="choix-dossier">
+    <b id="titre-choix">Ranger dans quel dossier ?</b>
+    <div id="liste-choix"></div>
+    <button class="lien" type="button" id="annuler-choix">Annuler</button>
+  </div>
   <div id="zone-depot" style="margin-top:20px">
     <input type="file" id="fichiers" multiple class="cache">
     <button class="btn" id="bouton-depot" type="button">Ajouter des fichiers</button>
@@ -318,6 +329,7 @@ let clientCourant = null;
 let tousDossiers = [];
 let tousDocs = [];
 let dossierCourant = null;
+let selection = new Set();
 
 const TAILLE_MAX = 524288000;
 function lisibleTaille(n) {
@@ -414,8 +426,53 @@ $("fichiers").onchange = async () => {
   if (reussis) { await chargerDocs(); afficherDossier(dossierCourant, true); }
 };
 
+function cheminDe(d) {
+  const noms = [];
+  for (let c = d; c; c = c.parent_id && tousDossiers.find((x) => x.id === c.parent_id)) noms.unshift(c.nom);
+  return noms;
+}
+
+function ouvrirChoix() {
+  $("titre-choix").textContent = "Ranger " + selection.size + (selection.size > 1 ? " documents" : " document") + " dans quel dossier ?";
+  const liste = $("liste-choix");
+  liste.textContent = "";
+  const ordonner = (parent, niveau) => {
+    const fils = tousDossiers.filter((d) => (d.parent_id || null) === parent).sort((a, b) => a.ordre - b.ordre);
+    for (const d of fils) {
+      if (d.id !== dossierCourant) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "dossier" + (d.a_classer ? " special" : "");
+        b.style.marginLeft = (niveau * 16) + "px"; b.style.width = "calc(100% - " + (niveau * 16) + "px)";
+        b.textContent = (d.a_classer ? "📥 " : "") + d.nom;
+        b.onclick = () => ranger(d);
+        liste.appendChild(b);
+      }
+      ordonner(d.id, niveau + 1);
+    }
+  };
+  ordonner(null, 0);
+  $("choix-dossier").classList.remove("cache");
+  $("choix-dossier").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("annuler-choix").onclick = () => $("choix-dossier").classList.add("cache");
+
+async function ranger(dest) {
+  const ids = Array.from(selection);
+  $("choix-dossier").classList.add("cache");
+  $("depots").textContent = "";
+  const ligne = ligneDepot("Rangement en cours…");
+  const { data, error } = await db.rpc("ranger_documents", { p_ids: ids, p_dossier: dest.id });
+  if (error) { ligne.className = "ko"; ligne.textContent = "✗ Le rangement a échoué. Réessayez."; return; }
+  await chargerDocs();
+  afficherDossier(dossierCourant, true);
+  $("depots").textContent = "";
+  ligneDepot("✓ " + data + (data > 1 ? " documents rangés" : " document rangé") + " dans « " + cheminDe(dest).join(" › ") + " ».", "ok");
+}
+
 function afficherDossier(id, garderDepots) {
   dossierCourant = id;
+  selection = new Set();
+  $("choix-dossier").classList.add("cache");
   if (!garderDepots) $("depots").textContent = "";
   // chemin (fil d'Ariane)
   const chaine = [];
@@ -450,14 +507,36 @@ function afficherDossier(id, garderDepots) {
     const h = document.createElement("h2");
     h.textContent = docs.length + (docs.length > 1 ? " documents" : " document");
     blocDocs.appendChild(h);
+    const barre = document.createElement("div"); barre.className = "barre";
+    const tout = document.createElement("button"); tout.type = "button"; tout.className = "btn2";
+    const ranger = document.createElement("button"); ranger.type = "button"; ranger.className = "btn";
+    ranger.style.minHeight = "46px"; ranger.style.fontSize = "16px";
+    const majBarre = () => {
+      tout.textContent = selection.size === docs.length ? "Tout désélectionner" : "Tout sélectionner";
+      ranger.textContent = "Ranger la sélection (" + selection.size + ")";
+      ranger.disabled = selection.size === 0;
+    };
+    tout.onclick = () => {
+      if (selection.size === docs.length) selection.clear(); else docs.forEach((x) => selection.add(x.id));
+      blocDocs.querySelectorAll("input[type=checkbox]").forEach((cb) => { cb.checked = selection.has(cb.dataset.id); });
+      majBarre();
+    };
+    ranger.onclick = () => ouvrirChoix();
+    barre.append(tout, ranger);
+    blocDocs.appendChild(barre);
+    majBarre();
     for (const d of docs) {
       const c = document.createElement("div"); c.className = "doc";
+      const lab = document.createElement("label");
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.dataset.id = d.id;
+      cb.onchange = () => { if (cb.checked) selection.add(d.id); else selection.delete(d.id); majBarre(); };
       const n = document.createElement("b"); n.textContent = d.nom;
+      lab.append(cb, n);
       const m = document.createElement("span"); m.className = "gris";
       m.textContent = lisibleTaille(d.taille) + " · ajouté le " + lisibleDate(d.ajoute_le);
       const bt = document.createElement("button"); bt.type = "button"; bt.className = "btn"; bt.textContent = "Télécharger";
       bt.onclick = () => telecharger(d);
-      c.append(n, m, bt);
+      c.append(lab, m, bt);
       blocDocs.appendChild(c);
     }
   }
