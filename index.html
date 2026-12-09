@@ -46,6 +46,13 @@ h2{font-size:20px;margin:22px 0 4px}
 .barre{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
 .btn2{background:#fff;border:2px solid var(--or);border-radius:10px;font-weight:700;font-size:16px;min-height:46px;padding:0 16px;color:var(--texte)}
 .choix{margin-top:14px}
+.membre{border:1px solid var(--bord);border-radius:12px;padding:14px 18px;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.membre b{font-size:18px;word-break:break-word}
+.membre .btn2{align-self:flex-start;min-height:44px;font-size:15px}
+.pastille{display:inline-block;border-radius:999px;padding:2px 10px;font-size:14px;background:var(--fond-or);border:1px solid var(--bord);color:var(--or-fonce);font-weight:600}
+.cases label{flex-direction:row;align-items:center;gap:12px;font-weight:500;padding:10px 0;border-bottom:1px solid var(--bord)}
+.cases input[type=checkbox]{width:26px;height:26px;min-height:0;padding:0;flex:none;accent-color:#7A5C00}
+select{border:1px solid #C9BE97;border-radius:10px;padding:0 14px;min-height:50px;font-size:17px;font-family:inherit;background:#fff}
 .choix button.dossier{font-size:17px;min-height:52px}
 .vide{border:1px dashed var(--bord);border-radius:12px;padding:18px;color:var(--gris);margin-top:10px}
 .cache{display:none}
@@ -109,8 +116,41 @@ h2{font-size:20px;margin:22px 0 4px}
   <h1 id="nom-cabinet">Mes clients</h1>
   <p class="gris" id="sous-titre"></p>
   <p><button class="btn" id="bouton-ajout" type="button" style="width:100%">+ Ajouter une entreprise cliente</button></p>
+  <p><button class="btn2" id="bouton-equipe" type="button" style="width:100%;display:none">👥 Mon équipe</button></p>
   <div id="liste"></div>
   <p><button class="lien" id="deconnexion" type="button">Se déconnecter</button></p>
+</section>
+
+<!-- Mon équipe (responsable) -->
+<section id="ecran-equipe" class="cache">
+  <p><button class="lien" id="retour-equipe" type="button">← Mes clients</button></p>
+  <h1>Mon équipe</h1>
+  <p class="gris" id="aide-equipe">Invitez vos collaborateurs et confiez-leur des clients. Un collaborateur ne voit que les clients qui lui sont confiés.</p>
+  <div id="liste-equipe"></div>
+  <div class="carte choix cache" id="panel-acces">
+    <b id="titre-acces"></b>
+    <div class="cases" id="cases-acces"></div>
+    <div class="msg" id="message-acces"></div>
+    <button class="btn" id="enregistrer-acces" type="button">Enregistrer</button>
+    <button class="lien" type="button" id="annuler-acces">Annuler</button>
+  </div>
+  <h2>Inviter une personne</h2>
+  <form class="carte" id="formulaire-invite" autocomplete="off">
+    <label>Adresse e-mail
+      <input type="email" id="invite-email" required>
+    </label>
+    <label>Nom (facultatif)
+      <input type="text" id="invite-nom" maxlength="80">
+    </label>
+    <label>Rôle
+      <select id="invite-role">
+        <option value="collaborateur">Collaborateur</option>
+        <option value="responsable">Second responsable</option>
+      </select>
+    </label>
+    <div class="msg" id="message-invite"></div>
+    <button class="btn" id="bouton-invite" type="submit">Inviter</button>
+  </form>
 </section>
 
 <!-- Ajouter une entreprise cliente -->
@@ -174,11 +214,13 @@ let db = null;
 const $ = (id) => document.getElementById(id);
 let utilisateurAffiche = null; // personne déjà connectée et vérifiée à l'écran
 let monRole = null;
+let monCabinetId = null;
+let monUserId = null;
 let mode = "connexion"; // connexion | creer | oublie
 let enRecuperation = location.hash.includes("type=recovery");
 
 function montrer(nom) {
-  for (const e of ["ecran-connexion", "ecran-nouveau", "ecran-code", "ecran-accueil", "ecran-ajout", "ecran-client"]) {
+  for (const e of ["ecran-connexion", "ecran-nouveau", "ecran-code", "ecran-accueil", "ecran-equipe", "ecran-ajout", "ecran-client"]) {
     $(e).classList.toggle("cache", e !== nom);
   }
 }
@@ -331,7 +373,7 @@ async function afficherAccueil(session) {
   montrer("ecran-accueil");
   $("liste").textContent = "Chargement…";
   const [rMoi, rEnt] = await Promise.all([
-    db.from("membres").select("role, cabinets(nom)").eq("user_id", session.user.id).eq("statut", "actif").maybeSingle(),
+    db.from("membres").select("role, cabinet_id, cabinets(nom)").eq("user_id", session.user.id).eq("statut", "actif").maybeSingle(),
     db.from("entreprises").select("id, nom, secteur").order("nom")
   ]);
   const { data: moi, error: e1 } = rMoi;
@@ -343,7 +385,8 @@ async function afficherAccueil(session) {
     return;
   }
   $("nom-cabinet").textContent = "Mes clients";
-  monRole = moi.role;
+  monRole = moi.role; monCabinetId = moi.cabinet_id; monUserId = session.user.id;
+  $("bouton-equipe").style.display = moi.role === "responsable" ? "" : "none";
   const { data: ent, error: e2 } = rEnt;
   if (e2) { $("liste").textContent = "Impossible de charger les clients. Réessayez."; return; }
   $("sous-titre").textContent = moi.cabinets.nom + " · " + (moi.role === "responsable" ? "Responsable" : "Collaborateur") +
@@ -360,6 +403,157 @@ async function afficherAccueil(session) {
     $("liste").appendChild(d);
   }
 }
+
+// ---- Mon équipe (responsable) ----
+let equipe = [], tousClients = [], acces = [], membreAcces = null;
+
+function texteErreurEquipe(e) {
+  const t = (e && e.message) || "";
+  if (t.includes("MAX_DEUX_RESPONSABLES")) return "Un cabinet peut avoir deux responsables au maximum.";
+  if (t.includes("DEJA_MEMBRE")) return "Cette personne appartient déjà à un cabinet.";
+  if (t.includes("DERNIER_RESPONSABLE")) return "Il faut garder au moins un responsable actif.";
+  if (t.includes("duplicate") || (e && e.code === "23505")) return "Cette adresse est déjà dans l'équipe.";
+  return "L'opération a échoué. Réessayez.";
+}
+const ROLES = { responsable: "Responsable", collaborateur: "Collaborateur" };
+const STATUTS = { actif: "Actif", invite: "Invité (pas encore connecté)", desactive: "Accès retiré" };
+
+$("bouton-equipe").onclick = () => ouvrirEquipe();
+$("retour-equipe").onclick = async () => {
+  const { data: { session } } = await db.auth.getSession();
+  if (session) afficherAccueil(session);
+};
+
+async function chargerEquipe() {
+  const [rM, rE, rA] = await Promise.all([
+    db.from("membres").select("id, user_id, email, nom, role, statut").eq("cabinet_id", monCabinetId).order("cree_le"),
+    db.from("entreprises").select("id, nom").order("nom"),
+    db.from("acces_entreprises").select("entreprise_id, membre_id")
+  ]);
+  equipe = rM.error ? [] : rM.data;
+  tousClients = rE.error ? [] : rE.data;
+  acces = rA.error ? [] : rA.data;
+  return !rM.error;
+}
+
+async function ouvrirEquipe() {
+  montrer("ecran-equipe");
+  $("panel-acces").classList.add("cache");
+  $("liste-equipe").textContent = "Chargement…";
+  dire("message-invite", "");
+  if (!(await chargerEquipe())) { $("liste-equipe").textContent = "Impossible de charger l'équipe. Réessayez."; return; }
+  afficherEquipe();
+}
+
+function afficherEquipe() {
+  const liste = $("liste-equipe");
+  liste.textContent = "";
+  for (const m of equipe) {
+    const c = document.createElement("div"); c.className = "membre";
+    const n = document.createElement("b"); n.textContent = m.nom || m.email;
+    const e = document.createElement("span"); e.className = "gris"; e.textContent = m.nom ? m.email : "";
+    const p = document.createElement("span");
+    const pas = document.createElement("span"); pas.className = "pastille"; pas.textContent = ROLES[m.role] + " · " + STATUTS[m.statut];
+    p.appendChild(pas);
+    c.append(n);
+    if (m.nom) c.append(e);
+    c.append(p);
+    const moi = m.user_id && m.user_id === monUserId;
+    if (m.role === "collaborateur" && m.statut !== "desactive") {
+      const nb = acces.filter((a) => a.membre_id === m.id).length;
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn2";
+      b.textContent = "Clients confiés (" + nb + ")";
+      b.onclick = () => ouvrirAcces(m);
+      c.append(b);
+    }
+    if (!moi) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn2";
+      if (m.statut === "desactive") {
+        b.textContent = "Réactiver";
+        b.onclick = () => changerMembre(m, "reactiver");
+      } else {
+        b.textContent = m.statut === "invite" ? "Annuler l'invitation" : "Retirer l'accès";
+        b.style.color = "#B3261E"; b.style.borderColor = "#B3261E";
+        b.onclick = () => {
+          if (confirm((m.statut === "invite" ? "Annuler l'invitation de " : "Retirer l'accès de ") + (m.nom || m.email) + " ?")) changerMembre(m, "retirer");
+        };
+      }
+      c.append(b);
+    }
+    liste.appendChild(c);
+  }
+}
+
+async function changerMembre(m, action) {
+  let error;
+  if (action === "retirer") {
+    ({ error } = m.statut === "invite"
+      ? await db.from("membres").delete().eq("id", m.id)
+      : await db.from("membres").update({ statut: "desactive" }).eq("id", m.id));
+  } else {
+    ({ error } = await db.from("membres").update({ statut: m.user_id ? "actif" : "invite" }).eq("id", m.id));
+  }
+  if (error) { alert(texteErreurEquipe(error)); return; }
+  await chargerEquipe();
+  afficherEquipe();
+}
+
+$("formulaire-invite").onsubmit = async (ev) => {
+  ev.preventDefault();
+  $("bouton-invite").disabled = true;
+  dire("message-invite", "");
+  const email = $("invite-email").value.trim().toLowerCase();
+  const { error } = await db.from("membres").insert({
+    cabinet_id: monCabinetId, email, nom: $("invite-nom").value.trim() || null, role: $("invite-role").value });
+  $("bouton-invite").disabled = false;
+  if (error) { dire("message-invite", texteErreurEquipe(error), "err"); return; }
+  $("formulaire-invite").reset();
+  await chargerEquipe();
+  afficherEquipe();
+  dire("message-invite", "Invitation enregistrée. Dites à cette personne d'ouvrir business.coffre-bfc.com, de toucher « Première connexion ? Créer mon mot de passe », puis d'utiliser l'adresse " + email + ".", "ok");
+};
+
+function ouvrirAcces(m) {
+  membreAcces = m;
+  $("titre-acces").textContent = "Clients confiés à " + (m.nom || m.email);
+  dire("message-acces", "");
+  const box = $("cases-acces"); box.textContent = "";
+  const siens = new Set(acces.filter((a) => a.membre_id === m.id).map((a) => a.entreprise_id));
+  for (const c of tousClients) {
+    const l = document.createElement("label");
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.dataset.id = c.id; cb.checked = siens.has(c.id);
+    const t = document.createElement("span"); t.textContent = c.nom;
+    l.append(cb, t); box.appendChild(l);
+  }
+  $("panel-acces").classList.remove("cache");
+  $("panel-acces").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("annuler-acces").onclick = () => $("panel-acces").classList.add("cache");
+$("enregistrer-acces").onclick = async () => {
+  const m = membreAcces;
+  const avant = new Set(acces.filter((a) => a.membre_id === m.id).map((a) => a.entreprise_id));
+  const apres = new Set(Array.from($("cases-acces").querySelectorAll("input:checked")).map((x) => x.dataset.id));
+  const ajouts = Array.from(apres).filter((x) => !avant.has(x));
+  const retraits = Array.from(avant).filter((x) => !apres.has(x));
+  $("enregistrer-acces").disabled = true;
+  try {
+    if (ajouts.length) {
+      const { error } = await db.from("acces_entreprises").insert(ajouts.map((id) => ({ entreprise_id: id, membre_id: m.id })));
+      if (error) throw error;
+    }
+    if (retraits.length) {
+      const { error } = await db.from("acces_entreprises").delete().eq("membre_id", m.id).in("entreprise_id", retraits);
+      if (error) throw error;
+    }
+    await chargerEquipe();
+    $("panel-acces").classList.add("cache");
+    afficherEquipe();
+  } catch (e) {
+    dire("message-acces", "L'enregistrement a échoué. Réessayez.", "err");
+  } finally {
+    $("enregistrer-acces").disabled = false;
+  }
+};
 
 // ---- Ajouter une entreprise cliente ----
 $("bouton-ajout").onclick = () => {
