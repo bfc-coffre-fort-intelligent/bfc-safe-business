@@ -120,6 +120,13 @@ h2{font-size:20px;margin:22px 0 4px}
   <div class="chemin" id="chemin"></div>
   <div id="liste-dossiers"></div>
   <div id="bloc-docs"></div>
+  <div class="carte choix cache" id="confirm-suppr" style="display:none">
+    <b id="titre-suppr"></b>
+    <p class="gris" id="noms-suppr" style="margin:0"></p>
+    <p style="margin:0">Cette action est définitive : les fichiers ne pourront pas être récupérés.</p>
+    <button class="btn" id="oui-suppr" type="button" style="background:#B3261E;color:#fff">Oui, supprimer définitivement</button>
+    <button class="lien" type="button" id="non-suppr">Annuler</button>
+  </div>
   <div class="carte choix cache" id="choix-dossier">
     <b id="titre-choix">Ranger dans quel dossier ?</b>
     <div id="liste-choix"></div>
@@ -141,6 +148,8 @@ const SUPABASE_URL = "https://lewxpdkwwxbtanxligit.supabase.co";
 // La clé publique est lue dans le fichier « cle.txt » (collée une seule fois sur GitHub).
 let db = null;
 const $ = (id) => document.getElementById(id);
+let utilisateurAffiche = null; // personne déjà connectée et vérifiée à l'écran
+let monRole = null;
 let mode = "connexion"; // connexion | creer | oublie
 let enRecuperation = location.hash.includes("type=recovery");
 
@@ -297,8 +306,11 @@ async function afficherAccueil(session) {
   $("qui").textContent = session.user.email;
   montrer("ecran-accueil");
   $("liste").textContent = "Chargement…";
-  const { data: moi, error: e1 } = await db.from("membres")
-    .select("role, cabinets(nom)").eq("user_id", session.user.id).eq("statut", "actif").maybeSingle();
+  const [rMoi, rEnt] = await Promise.all([
+    db.from("membres").select("role, cabinets(nom)").eq("user_id", session.user.id).eq("statut", "actif").maybeSingle(),
+    db.from("entreprises").select("id, nom, secteur").order("nom")
+  ]);
+  const { data: moi, error: e1 } = rMoi;
   if (e1) { $("liste").textContent = "Impossible de charger vos informations. Réessayez."; return; }
   if (!moi) {
     $("nom-cabinet").textContent = "Aucun cabinet";
@@ -307,7 +319,8 @@ async function afficherAccueil(session) {
     return;
   }
   $("nom-cabinet").textContent = "Mes clients";
-  const { data: ent, error: e2 } = await db.from("entreprises").select("id, nom, secteur").order("nom");
+  monRole = moi.role;
+  const { data: ent, error: e2 } = rEnt;
   if (e2) { $("liste").textContent = "Impossible de charger les clients. Réessayez."; return; }
   $("sous-titre").textContent = moi.cabinets.nom + " · " + (moi.role === "responsable" ? "Responsable" : "Collaborateur") +
     " · " + ent.length + (ent.length > 1 ? " entreprises clientes" : " entreprise cliente");
@@ -354,12 +367,15 @@ async function ouvrirClient(e) {
   $("chemin").textContent = "";
   $("liste-dossiers").textContent = "Chargement…";
   montrer("ecran-client");
-  const { data, error } = await db.from("dossiers")
-    .select("id, parent_id, nom, ordre, a_classer").eq("entreprise_id", e.id).order("ordre");
-  if (error) { $("liste-dossiers").textContent = "Impossible de charger les dossiers. Réessayez."; return; }
-  tousDossiers = data;
+  const [rDos, rDocs] = await Promise.all([
+    db.from("dossiers").select("id, parent_id, nom, ordre, a_classer").eq("entreprise_id", e.id).order("ordre"),
+    db.from("documents").select("id, dossier_id, nom, taille, type_mime, chemin, ajoute_le")
+      .eq("entreprise_id", e.id).order("ajoute_le", { ascending: false })
+  ]);
+  if (rDos.error) { $("liste-dossiers").textContent = "Impossible de charger les dossiers. Réessayez."; return; }
+  tousDossiers = rDos.data;
+  tousDocs = rDocs.error ? [] : rDocs.data;
   $("depots").textContent = "";
-  await chargerDocs();
   afficherDossier(null);
 }
 
@@ -426,6 +442,40 @@ $("fichiers").onchange = async () => {
   if (reussis) { await chargerDocs(); afficherDossier(dossierCourant, true); }
 };
 
+function demanderSuppression(docs) {
+  const choisis = docs.filter((d) => selection.has(d.id));
+  if (!choisis.length) return;
+  $("titre-suppr").textContent = "Supprimer " + choisis.length + (choisis.length > 1 ? " documents ?" : " document ?");
+  $("noms-suppr").textContent = choisis.map((d) => d.nom).join(" · ");
+  $("choix-dossier").classList.add("cache");
+  const c = $("confirm-suppr"); c.style.display = "flex"; c.classList.remove("cache");
+  c.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("non-suppr").onclick = () => { $("confirm-suppr").style.display = "none"; };
+$("oui-suppr").onclick = async () => {
+  const ids = Array.from(selection);
+  $("oui-suppr").disabled = true;
+  $("confirm-suppr").style.display = "none";
+  $("depots").textContent = "";
+  const ligne = ligneDepot("Suppression en cours…");
+  try {
+    const { data: chemins, error } = await db.rpc("supprimer_documents", { p_ids: ids });
+    if (error) throw error;
+    if (chemins && chemins.length) {
+      const { error: e2 } = await db.storage.from("documents").remove(chemins);
+      if (e2) throw e2;
+    }
+    await chargerDocs();
+    afficherDossier(dossierCourant, true);
+    $("depots").textContent = "";
+    ligneDepot("✓ " + (chemins ? chemins.length : 0) + " document(s) supprimé(s).", "ok");
+  } catch (e) {
+    ligne.className = "ko"; ligne.textContent = "✗ La suppression a échoué. Réessayez.";
+  } finally {
+    $("oui-suppr").disabled = false;
+  }
+};
+
 function cheminDe(d) {
   const noms = [];
   for (let c = d; c; c = c.parent_id && tousDossiers.find((x) => x.id === c.parent_id)) noms.unshift(c.nom);
@@ -473,6 +523,7 @@ function afficherDossier(id, garderDepots) {
   dossierCourant = id;
   selection = new Set();
   $("choix-dossier").classList.add("cache");
+  $("confirm-suppr").style.display = "none";
   if (!garderDepots) $("depots").textContent = "";
   // chemin (fil d'Ariane)
   const chaine = [];
@@ -511,10 +562,12 @@ function afficherDossier(id, garderDepots) {
     const tout = document.createElement("button"); tout.type = "button"; tout.className = "btn2";
     const ranger = document.createElement("button"); ranger.type = "button"; ranger.className = "btn";
     ranger.style.minHeight = "46px"; ranger.style.fontSize = "16px";
+    let suppr;
     const majBarre = () => {
       tout.textContent = selection.size === docs.length ? "Tout désélectionner" : "Tout sélectionner";
       ranger.textContent = "Ranger la sélection (" + selection.size + ")";
       ranger.disabled = selection.size === 0;
+      if (suppr) { suppr.textContent = "Supprimer (" + selection.size + ")"; suppr.disabled = selection.size === 0; suppr.style.opacity = selection.size ? "1" : ".5"; }
     };
     tout.onclick = () => {
       if (selection.size === docs.length) selection.clear(); else docs.forEach((x) => selection.add(x.id));
@@ -523,6 +576,13 @@ function afficherDossier(id, garderDepots) {
     };
     ranger.onclick = () => ouvrirChoix();
     barre.append(tout, ranger);
+    suppr = null;
+    if (monRole === "responsable") {
+      suppr = document.createElement("button"); suppr.type = "button"; suppr.className = "btn2";
+      suppr.style.borderColor = "#B3261E"; suppr.style.color = "#B3261E";
+      suppr.onclick = () => demanderSuppression(docs);
+      barre.appendChild(suppr);
+    }
     blocDocs.appendChild(barre);
     majBarre();
     for (const d of docs) {
@@ -559,12 +619,13 @@ async function afficherSelonSession() {
   if (enRecuperation && session) { $("qui").textContent = ""; montrer("ecran-nouveau"); return; }
   if (session) {
     const { data: ok } = await db.rpc("session_verifiee");
-    if (ok === true) { await afficherAccueil(session); return; }
+    if (ok === true) { utilisateurAffiche = session.user.id; await afficherAccueil(session); return; }
     afficherEcranCode(session);
     return;
   }
   codeDejaDemande = false;
   nonRattache = false;
+  utilisateurAffiche = null;
   $("qui").textContent = "";
   montrer("ecran-connexion");
 }
@@ -582,8 +643,11 @@ async function demarrer() {
     return;
   }
   db = window.supabase.createClient(SUPABASE_URL, cle);
-  db.auth.onAuthStateChange((evenement) => {
+  db.auth.onAuthStateChange((evenement, sess) => {
+    if (evenement === "INITIAL_SESSION") return; // déjà géré au démarrage
     if (evenement === "PASSWORD_RECOVERY") enRecuperation = true;
+    else if (evenement === "SIGNED_OUT") utilisateurAffiche = null;
+    else if (utilisateurAffiche && sess && sess.user && sess.user.id === utilisateurAffiche) return; // même personne déjà à l'écran : on ne bouge rien
     setTimeout(afficherSelonSession, 0);
   });
   afficherSelonSession();
