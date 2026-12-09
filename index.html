@@ -118,6 +118,7 @@ select{border:1px solid #C9BE97;border-radius:10px;padding:0 14px;min-height:50p
   <p><button class="btn" id="bouton-ajout" type="button" style="width:100%">+ Ajouter une entreprise cliente</button></p>
   <p><button class="btn2" id="bouton-equipe" type="button" style="width:100%;display:none">👥 Mon équipe</button></p>
   <p><button class="btn2" id="bouton-admin" type="button" style="width:100%;display:none">🛠 Administration BFC</button></p>
+  <input type="search" id="recherche" placeholder="🔍 Chercher un client" autocomplete="off" style="width:100%;margin-top:6px">
   <div id="liste"></div>
   <p><button class="lien" id="deconnexion" type="button">Se déconnecter</button></p>
 </section>
@@ -127,6 +128,7 @@ select{border:1px solid #C9BE97;border-radius:10px;padding:0 14px;min-height:50p
   <p><button class="lien" id="retour-admin" type="button" style="display:none">← Mes clients</button></p>
   <h1>Administration BFC</h1>
   <p class="gris">Les cabinets abonnés. Vous voyez des chiffres, jamais leurs dossiers ni leurs documents.</p>
+  <input type="search" id="recherche-cabinet" placeholder="🔍 Chercher un cabinet" autocomplete="off" style="width:100%;margin-top:6px">
   <div id="liste-cabinets"></div>
   <h2>Créer un cabinet</h2>
   <form class="carte" id="formulaire-cabinet" autocomplete="off">
@@ -397,10 +399,11 @@ async function afficherAccueil(session) {
   $("qui").textContent = session.user.email;
   montrer("ecran-accueil");
   $("liste").textContent = "Chargement…";
-  const [rMoi, rEnt, rAdm] = await Promise.all([
+  const [rMoi, rEnt, rAdm, rSuivi] = await Promise.all([
     db.from("membres").select("role, cabinet_id, cabinets(nom)").eq("user_id", session.user.id).eq("statut", "actif").maybeSingle(),
     db.from("entreprises").select("id, nom, secteur").order("nom"),
-    db.rpc("je_suis_admin_bfc")
+    db.rpc("je_suis_admin_bfc"),
+    db.rpc("suivi_clients")
   ]);
   estAdmin = rAdm.data === true;
   $("bouton-admin").style.display = estAdmin ? "" : "none";
@@ -420,8 +423,27 @@ async function afficherAccueil(session) {
   if (e2) { $("liste").textContent = "Impossible de charger les clients. Réessayez."; return; }
   $("sous-titre").textContent = moi.cabinets.nom + " · " + (moi.role === "responsable" ? "Responsable" : "Collaborateur") +
     " · " + ent.length + (ent.length > 1 ? " entreprises clientes" : " entreprise cliente");
-  $("liste").textContent = "";
-  for (const e of ent) {
+  const suivi = {};
+  for (const x of (rSuivi.data || [])) suivi[x.entreprise_id] = x;
+  clientsAffiches = ent.map(e => Object.assign({}, e, { suivi: suivi[e.id] || null }));
+  $("recherche").value = "";
+  dessinerClients();
+}
+
+let clientsAffiches = [];
+function sansAccent(t) { return (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+function dessinerClients() {
+  const q = sansAccent($("recherche").value.trim());
+  const liste = $("liste");
+  liste.textContent = "";
+  const trouves = clientsAffiches.filter(e => !q || sansAccent(e.nom).includes(q) || sansAccent(e.secteur).includes(q));
+  if (!trouves.length) {
+    const v = document.createElement("div"); v.className = "vide";
+    v.textContent = clientsAffiches.length ? "Aucun client ne correspond à votre recherche." : "Aucune entreprise cliente pour l'instant.";
+    liste.appendChild(v);
+    return;
+  }
+  for (const e of trouves) {
     const d = document.createElement("button");
     d.type = "button";
     d.className = "client";
@@ -429,9 +451,20 @@ async function afficherAccueil(session) {
     const b = document.createElement("b"); b.textContent = e.nom;
     const s = document.createElement("span"); s.className = "gris"; s.textContent = e.secteur || "";
     d.append(b, s);
-    $("liste").appendChild(d);
+    const t = document.createElement("div"); t.style.marginTop = "6px";
+    const dern = document.createElement("span"); dern.className = "gris";
+    dern.textContent = e.suivi && e.suivi.dernier_ajout ? "Dernier document : " + lisibleDate(e.suivi.dernier_ajout) : "Aucun document pour l'instant";
+    t.appendChild(dern);
+    if (e.suivi && e.suivi.nb_a_classer > 0) {
+      const p = document.createElement("span"); p.className = "pastille"; p.style.marginLeft = "8px";
+      p.textContent = e.suivi.nb_a_classer + " à classer";
+      t.appendChild(p);
+    }
+    d.appendChild(t);
+    liste.appendChild(d);
   }
 }
+$("recherche").oninput = dessinerClients;
 
 // ---- Administration BFC ----
 $("bouton-admin").onclick = () => ouvrirAdmin(true);
@@ -449,8 +482,18 @@ async function ouvrirAdmin(avecRetour) {
   liste.textContent = "Chargement…";
   const { data, error } = await db.rpc("admin_liste_cabinets");
   if (error) { liste.textContent = "Impossible de charger les cabinets. Réessayez."; return; }
+  cabinetsAffiches = data;
+  $("recherche-cabinet").value = "";
+  dessinerCabinets();
+}
+
+let cabinetsAffiches = [];
+function dessinerCabinets() {
+  const liste = $("liste-cabinets");
+  const q = sansAccent($("recherche-cabinet").value.trim());
+  const data = cabinetsAffiches.filter(c => !q || sansAccent(c.nom).includes(q) || sansAccent(c.responsables).includes(q));
   liste.textContent = "";
-  if (!data.length) { const v = document.createElement("div"); v.className = "vide"; v.textContent = "Aucun cabinet pour l'instant."; liste.appendChild(v); }
+  if (!data.length) { const v = document.createElement("div"); v.className = "vide"; v.textContent = cabinetsAffiches.length ? "Aucun cabinet ne correspond à votre recherche." : "Aucun cabinet pour l'instant."; liste.appendChild(v); }
   for (const c of data) {
     const d = document.createElement("div"); d.className = "membre";
     const n = document.createElement("b"); n.textContent = c.nom;
@@ -464,6 +507,8 @@ async function ouvrirAdmin(avecRetour) {
     liste.appendChild(d);
   }
 }
+
+$("recherche-cabinet").oninput = dessinerCabinets;
 
 $("formulaire-cabinet").onsubmit = async (ev) => {
   ev.preventDefault();
