@@ -108,8 +108,32 @@ h2{font-size:20px;margin:22px 0 4px}
 <section id="ecran-accueil" class="cache">
   <h1 id="nom-cabinet">Mes clients</h1>
   <p class="gris" id="sous-titre"></p>
+  <p><button class="btn" id="bouton-ajout" type="button" style="width:100%">+ Ajouter une entreprise cliente</button></p>
   <div id="liste"></div>
   <p><button class="lien" id="deconnexion" type="button">Se déconnecter</button></p>
+</section>
+
+<!-- Ajouter une entreprise cliente -->
+<section id="ecran-ajout" class="cache">
+  <p><button class="lien" id="retour-ajout" type="button">← Mes clients</button></p>
+  <h1>Nouvelle entreprise cliente</h1>
+  <p class="gris">Les dossiers (Administration, Comptabilité, Courriers et juridique, Opérations diverses, À classer) se créent tout seuls.</p>
+  <form class="carte" id="formulaire-ajout" autocomplete="off">
+    <label>Nom de l'entreprise
+      <input type="text" id="ajout-nom" maxlength="120" required>
+    </label>
+    <label>Secteur d'activité (facultatif)
+      <input type="text" id="ajout-secteur" maxlength="80" placeholder="Ex. Commerce de détail">
+    </label>
+    <label>NIU (facultatif)
+      <input type="text" id="ajout-niu" maxlength="40">
+    </label>
+    <label>RCCM (facultatif)
+      <input type="text" id="ajout-rccm" maxlength="40">
+    </label>
+    <div class="msg" id="message-ajout"></div>
+    <button class="btn" id="bouton-creer" type="submit">Créer l'entreprise</button>
+  </form>
 </section>
 
 <!-- Intérieur d'une entreprise cliente -->
@@ -154,7 +178,7 @@ let mode = "connexion"; // connexion | creer | oublie
 let enRecuperation = location.hash.includes("type=recovery");
 
 function montrer(nom) {
-  for (const e of ["ecran-connexion", "ecran-nouveau", "ecran-code", "ecran-accueil", "ecran-client"]) {
+  for (const e of ["ecran-connexion", "ecran-nouveau", "ecran-code", "ecran-accueil", "ecran-ajout", "ecran-client"]) {
     $(e).classList.toggle("cache", e !== nom);
   }
 }
@@ -336,6 +360,39 @@ async function afficherAccueil(session) {
     $("liste").appendChild(d);
   }
 }
+
+// ---- Ajouter une entreprise cliente ----
+$("bouton-ajout").onclick = () => {
+  $("formulaire-ajout").reset();
+  dire("message-ajout", "");
+  montrer("ecran-ajout");
+  $("ajout-nom").focus();
+};
+$("retour-ajout").onclick = async () => {
+  const { data: { session } } = await db.auth.getSession();
+  if (session) afficherAccueil(session);
+};
+$("formulaire-ajout").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const nom = $("ajout-nom").value.trim();
+  if (!nom) { dire("message-ajout", "Le nom de l'entreprise est obligatoire.", "err"); return; }
+  const secteur = $("ajout-secteur").value.trim();
+  $("bouton-creer").disabled = true;
+  dire("message-ajout", "");
+  try {
+    const { data: id, error } = await db.rpc("creer_entreprise", {
+      p_nom: nom, p_secteur: secteur || null,
+      p_niu: $("ajout-niu").value.trim() || null, p_rccm: $("ajout-rccm").value.trim() || null });
+    if (error) throw error;
+    await ouvrirClient({ id, nom, secteur });
+  } catch (e) {
+    dire("message-ajout", (e && e.message || "").includes("NON_AUTORISE")
+      ? "Vous n'avez pas le droit d'ajouter une entreprise."
+      : "L'entreprise n'a pas pu être créée. Réessayez.", "err");
+  } finally {
+    $("bouton-creer").disabled = false;
+  }
+};
 
 // ---- Intérieur d'une entreprise cliente : navigation dans les dossiers ----
 let clientCourant = null;
