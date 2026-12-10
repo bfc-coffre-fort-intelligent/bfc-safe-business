@@ -527,7 +527,7 @@ $("formulaire-cabinet").onsubmit = async (ev) => {
   }
   $("formulaire-cabinet").reset();
   await ouvrirAdmin($("retour-admin").style.display !== "none");
-  dire("message-cabinet", "Cabinet créé. Dites au responsable d'ouvrir business.coffre-bfc.com, de toucher « Première connexion ? Créer mon mot de passe », puis d'utiliser l'adresse " + email + ".", "ok");
+  dire("message-cabinet", "Cabinet créé. Un e-mail d'invitation vient d'être envoyé à " + email + ". Si rien n'arrive dans quelques minutes, demandez de regarder les courriers indésirables.", "ok");
 };
 
 // ---- Mon équipe (responsable) ----
@@ -636,7 +636,7 @@ $("formulaire-invite").onsubmit = async (ev) => {
   $("formulaire-invite").reset();
   await chargerEquipe();
   afficherEquipe();
-  dire("message-invite", "Invitation enregistrée. Dites à cette personne d'ouvrir business.coffre-bfc.com, de toucher « Première connexion ? Créer mon mot de passe », puis d'utiliser l'adresse " + email + ".", "ok");
+  dire("message-invite", "Invitation enregistrée. Un e-mail d'invitation vient d'être envoyé à " + email + ". Si rien n'arrive dans quelques minutes, demandez de regarder les courriers indésirables.", "ok");
 };
 
 function ouvrirAcces(m) {
