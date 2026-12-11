@@ -7,22 +7,23 @@
 <meta name="description" content="BFC Safe Business : l'archivage sécurisé et organisé des documents de vos clients, pensé pour les cabinets comptables.">
 <style>
 :root{
-  --bg:#f6f8f7; --carte:#ffffff; --texte:#14231d; --doux:#51635a;
-  --vert:#0d6b4f; --vert-fonce:#094c38; --vert-clair:#e3f2ec; --trait:#d9e3de;
+  --bg:#ffffff; --carte:#ffffff; --texte:#24200f; --doux:#665f4a;
+  --vert:#8f6a10; --vert-fonce:#6f510a; --vert-clair:#fbf4e0; --trait:#eadfc0; --or-vif:#c9a227;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#0e1714; --carte:#16231e; --texte:#eaf3ef; --doux:#9db3a9; --vert:#3fbf93; --vert-fonce:#2c9f77; --vert-clair:#173128; --trait:#26382f; }
+  :root{ --bg:#15120b; --carte:#1f1b10; --texte:#f6efdc; --doux:#b9ae8c; --vert:#e0b24a; --vert-fonce:#c9a227; --vert-clair:#2a2412; --trait:#3a3219; --or-vif:#e0b24a; }
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--texte);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;-webkit-text-size-adjust:100%}
 .cadre{max-width:960px;margin:0 auto;padding:0 16px}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--trait)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--or-vif)}
 header .cadre{display:flex;align-items:center;justify-content:space-between;height:58px}
 .marque{font-weight:800;letter-spacing:.2px;font-size:1.05rem}
 .marque span{color:var(--vert)}
 .btn{display:inline-block;padding:12px 20px;border-radius:10px;font-weight:700;text-decoration:none;font-size:1rem;border:2px solid var(--vert)}
 .btn.plein{background:var(--vert);color:#fff}
+@media (prefers-color-scheme: dark){.btn.plein{color:#15120b}.num{color:#15120b}}
 .btn.vide{background:transparent;color:var(--vert)}
 header .btn{padding:8px 14px;font-size:.92rem}
 .hero{padding:44px 0 36px}
@@ -46,10 +47,10 @@ h2{font-size:1.5rem;margin:0 0 6px;letter-spacing:-.01em}
 .bande{background:var(--vert-clair);border-radius:16px;padding:22px 18px}
 .bande ul{margin:10px 0 0;padding-left:20px}
 .bande li{margin:6px 0}
-.contact{text-align:center;background:var(--vert);color:#fff;border-radius:18px;padding:30px 18px}
-.contact h2{color:#fff}
-.contact p{margin:6px auto 18px;max-width:30em;opacity:.95}
-.contact .btn{background:#fff;color:var(--vert-fonce);border-color:#fff}
+.contact{text-align:center;background:var(--vert-clair);border:2px solid var(--or-vif);border-radius:18px;padding:30px 18px}
+.contact p{margin:6px auto 18px;max-width:30em;color:var(--doux)}
+.contact .btn{background:var(--vert);color:#fff;border-color:var(--vert)}
+@media (prefers-color-scheme: dark){.contact .btn{color:#15120b}}
 footer{padding:26px 0 40px;color:var(--doux);font-size:.88rem;text-align:center}
 </style>
 </head>
