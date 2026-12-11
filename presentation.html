@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BFC Safe Business – L'archivage sécurisé des cabinets comptables</title>
-<meta name="description" content="BFC Safe Business : l'archivage sécurisé et organisé des documents de vos clients, pensé pour les cabinets comptables.">
+<title>BFC Safe Business – Archivage sécurisé pour cabinets comptables</title>
+<meta name="description" content="BFC Safe Business : l'archivage sécurisé et organisé des documents de vos clients, pensé pour les cabinets comptables. / Secure, organised archiving for accounting firms.">
 <style>
 :root{
   --bg:#ffffff; --carte:#ffffff; --texte:#24200f; --doux:#665f4a;
@@ -15,17 +15,28 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
+html[data-lang="fr"] .en{display:none !important}
+html[data-lang="en"] .fr{display:none !important}
 body{margin:0;background:var(--bg);color:var(--texte);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;-webkit-text-size-adjust:100%}
 .cadre{max-width:960px;margin:0 auto;padding:0 16px}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--or-vif)}
-header .cadre{display:flex;align-items:center;justify-content:space-between;height:58px}
-.marque{font-weight:800;letter-spacing:.2px;font-size:1.05rem}
+header .cadre{display:flex;align-items:center;justify-content:space-between;gap:8px;height:58px}
+.marque{font-weight:800;letter-spacing:.2px;font-size:1.02rem;white-space:nowrap}
 .marque span{color:var(--vert)}
+.droite{display:flex;align-items:center;gap:8px}
+.langues{display:flex;border:2px solid var(--vert);border-radius:10px;overflow:hidden}
+.langues button{border:0;background:transparent;color:var(--vert);font:inherit;font-weight:800;font-size:.85rem;padding:6px 10px;cursor:pointer}
+html[data-lang="fr"] .langues button[data-l="fr"],
+html[data-lang="en"] .langues button[data-l="en"]{background:var(--vert);color:#fff}
+@media (prefers-color-scheme: dark){
+  html[data-lang="fr"] .langues button[data-l="fr"],
+  html[data-lang="en"] .langues button[data-l="en"]{color:#15120b}
+}
 .btn{display:inline-block;padding:12px 20px;border-radius:10px;font-weight:700;text-decoration:none;font-size:1rem;border:2px solid var(--vert)}
 .btn.plein{background:var(--vert);color:#fff}
-@media (prefers-color-scheme: dark){.btn.plein{color:#15120b}.num{color:#15120b}}
 .btn.vide{background:transparent;color:var(--vert)}
-header .btn{padding:8px 14px;font-size:.92rem}
+@media (prefers-color-scheme: dark){.btn.plein{color:#15120b}.num{color:#15120b}.contact .btn{color:#15120b}}
+header .btn{padding:6px 12px;font-size:.88rem}
 .hero{padding:44px 0 36px}
 .etiquette{display:inline-block;background:var(--vert-clair);color:var(--vert);font-weight:700;font-size:.85rem;padding:5px 12px;border-radius:999px}
 h1{font-size:clamp(1.9rem,7vw,3rem);line-height:1.12;margin:16px 0 14px;letter-spacing:-.02em}
@@ -43,15 +54,19 @@ h2{font-size:1.5rem;margin:0 0 6px;letter-spacing:-.01em}
 .niveaux{display:grid;gap:10px;margin-top:6px}
 .niveau{background:var(--carte);border:1px solid var(--trait);border-left:5px solid var(--vert);border-radius:12px;padding:14px 16px}
 .niveau b{display:block}
-.niveau span{color:var(--doux);font-size:.95rem}
+.niveau .d{color:var(--doux);font-size:.95rem}
 .bande{background:var(--vert-clair);border-radius:16px;padding:22px 18px}
 .bande ul{margin:10px 0 0;padding-left:20px}
 .bande li{margin:6px 0}
 .contact{text-align:center;background:var(--vert-clair);border:2px solid var(--or-vif);border-radius:18px;padding:30px 18px}
 .contact p{margin:6px auto 18px;max-width:30em;color:var(--doux)}
 .contact .btn{background:var(--vert);color:#fff;border-color:var(--vert)}
-@media (prefers-color-scheme: dark){.contact .btn{color:#15120b}}
-footer{padding:26px 0 40px;color:var(--doux);font-size:.88rem;text-align:center}
+.signature{border-top:2px solid var(--or-vif);margin-top:8px;padding:22px 0 6px;text-align:center}
+.signature .nom{font-weight:800;font-size:1.1rem}
+.signature .role{color:var(--vert);font-weight:700}
+.signature .ligne{color:var(--doux);font-size:.93rem;margin-top:4px}
+.signature a{color:inherit}
+footer{padding:14px 0 40px;color:var(--doux);font-size:.85rem;text-align:center}
 </style>
 </head>
 <body>
@@ -59,87 +74,147 @@ footer{padding:26px 0 40px;color:var(--doux);font-size:.88rem;text-align:center}
 <header>
   <div class="cadre">
     <div class="marque">BFC <span>Safe Business</span></div>
-    <a class="btn vide" href="index.html">Se connecter</a>
+    <div class="droite">
+      <div class="langues" role="group" aria-label="Langue / Language">
+        <button type="button" data-l="fr">FR</button>
+        <button type="button" data-l="en">EN</button>
+      </div>
+      <a class="btn vide" href="index.html"><span class="fr">Se connecter</span><span class="en">Log in</span></a>
+    </div>
   </div>
 </header>
 
 <main class="cadre">
 
   <div class="hero">
-    <span class="etiquette">Pour les cabinets comptables</span>
-    <h1>Les documents de vos clients, bien rangés et bien protégés.</h1>
-    <p>BFC Safe Business est un coffre-fort numérique pour votre cabinet. Chaque entreprise cliente a son dossier, classé automatiquement. Votre équipe retrouve un document en quelques secondes, et rien ne se perd.</p>
+    <span class="etiquette"><span class="fr">Pour les cabinets comptables</span><span class="en">For accounting firms</span></span>
+    <h1>
+      <span class="fr">Les documents de vos clients, bien rangés et bien protégés.</span>
+      <span class="en">Your clients' documents, well organised and well protected.</span>
+    </h1>
+    <p>
+      <span class="fr">BFC Safe Business est un coffre-fort numérique pour votre cabinet. Chaque entreprise cliente a son dossier, classé automatiquement. Votre équipe retrouve un document en quelques secondes, et rien ne se perd.</span>
+      <span class="en">BFC Safe Business is a digital vault for your firm. Every client company has its own folder, filed automatically. Your team finds a document in seconds, and nothing gets lost.</span>
+    </p>
     <div class="actions">
-      <a class="btn plein" href="mailto:bbfcconsulting@gmail.com?subject=Demande%20de%20d%C3%A9monstration%20-%20BFC%20Safe%20Business&body=Bonjour%2C%0A%0AJe%20souhaite%20une%20d%C3%A9monstration%20de%20BFC%20Safe%20Business.%0A%0ANom%20du%20cabinet%20%3A%0AVille%20%3A%0AT%C3%A9l%C3%A9phone%20%3A">Demander une démonstration</a>
-      <a class="btn vide" href="#fonctionnement">Voir comment ça marche</a>
+      <a class="btn plein js-mail" href="#"><span class="fr">Demander une démonstration</span><span class="en">Request a demo</span></a>
+      <a class="btn vide" href="#fonctionnement"><span class="fr">Voir comment ça marche</span><span class="en">See how it works</span></a>
     </div>
   </div>
 
   <section>
-    <h2>Ce que vous gagnez</h2>
-    <p class="sous">Fini les pièces éparpillées entre e-mails, téléphones et clés USB.</p>
+    <h2><span class="fr">Ce que vous gagnez</span><span class="en">What you gain</span></h2>
+    <p class="sous"><span class="fr">Fini les pièces éparpillées entre e-mails, téléphones et clés USB.</span><span class="en">No more files scattered across e-mails, phones and USB sticks.</span></p>
     <div class="grille trois">
-      <div class="carte"><h3>Un dossier par client</h3><p>Dès que vous ajoutez une entreprise, son arborescence de dossiers est créée automatiquement. Vos équipes rangent toutes de la même façon.</p></div>
-      <div class="carte"><h3>Retrouver vite</h3><p>Recherche de vos clients, dernier document déposé, documents encore « à classer » : vous voyez d'un coup d'œil où en est chaque dossier.</p></div>
-      <div class="carte"><h3>Chacun voit ce qu'il doit voir</h3><p>Le responsable du cabinet voit tout. Chaque collaborateur ne voit que les clients qui lui sont confiés.</p></div>
+      <div class="carte">
+        <h3><span class="fr">Un dossier par client</span><span class="en">One folder per client</span></h3>
+        <p><span class="fr">Dès que vous ajoutez une entreprise, son arborescence de dossiers est créée automatiquement. Vos équipes rangent toutes de la même façon.</span><span class="en">As soon as you add a company, its folder structure is created automatically. Your whole team files documents the same way.</span></p>
+      </div>
+      <div class="carte">
+        <h3><span class="fr">Retrouver vite</span><span class="en">Find things fast</span></h3>
+        <p><span class="fr">Recherche de vos clients, dernier document déposé, documents encore « à classer » : vous voyez d'un coup d'œil où en est chaque dossier.</span><span class="en">Search your clients, see the last document added and what is still “to be filed”: you see at a glance where each folder stands.</span></p>
+      </div>
+      <div class="carte">
+        <h3><span class="fr">Chacun voit ce qu'il doit voir</span><span class="en">Everyone sees what they should</span></h3>
+        <p><span class="fr">Le responsable du cabinet voit tout. Chaque collaborateur ne voit que les clients qui lui sont confiés.</span><span class="en">The firm's manager sees everything. Each team member only sees the clients assigned to them.</span></p>
+      </div>
     </div>
   </section>
 
   <section id="fonctionnement">
-    <h2>Comment ça marche</h2>
-    <p class="sous">Trois étapes, sans installation compliquée.</p>
+    <h2><span class="fr">Comment ça marche</span><span class="en">How it works</span></h2>
+    <p class="sous"><span class="fr">Trois étapes, sans installation compliquée.</span><span class="en">Three steps, no complicated setup.</span></p>
     <div class="grille trois">
-      <div class="carte"><div class="num">1</div><h3>Votre cabinet est créé</h3><p>BFC Consulting ouvre votre espace et invite le responsable du cabinet par e-mail.</p></div>
-      <div class="carte"><div class="num">2</div><h3>Vous invitez votre équipe</h3><p>Chaque collaborateur reçoit une invitation et se connecte avec son e-mail et un code de vérification.</p></div>
-      <div class="carte"><div class="num">3</div><h3>Vous déposez les documents</h3><p>Ajoutez les entreprises clientes, puis leurs documents depuis un téléphone ou un ordinateur.</p></div>
+      <div class="carte"><div class="num">1</div>
+        <h3><span class="fr">Votre cabinet est créé</span><span class="en">Your firm is set up</span></h3>
+        <p><span class="fr">BFC Consulting ouvre votre espace et invite le responsable du cabinet par e-mail.</span><span class="en">BFC Consulting opens your space and invites the firm's manager by e-mail.</span></p></div>
+      <div class="carte"><div class="num">2</div>
+        <h3><span class="fr">Vous invitez votre équipe</span><span class="en">You invite your team</span></h3>
+        <p><span class="fr">Chaque collaborateur reçoit une invitation et se connecte avec son e-mail et un code de vérification.</span><span class="en">Each team member receives an invitation and signs in with their e-mail and a verification code.</span></p></div>
+      <div class="carte"><div class="num">3</div>
+        <h3><span class="fr">Vous déposez les documents</span><span class="en">You upload documents</span></h3>
+        <p><span class="fr">Ajoutez les entreprises clientes, puis leurs documents depuis un téléphone ou un ordinateur.</span><span class="en">Add your client companies, then their documents, from a phone or a computer.</span></p></div>
     </div>
   </section>
 
   <section>
-    <h2>Trois niveaux, bien séparés</h2>
-    <p class="sous">Votre cabinet reste maître de ses données.</p>
+    <h2><span class="fr">Trois niveaux, bien séparés</span><span class="en">Three levels, kept separate</span></h2>
+    <p class="sous"><span class="fr">Votre cabinet reste maître de ses données.</span><span class="en">Your firm stays in control of its data.</span></p>
     <div class="niveaux">
-      <div class="niveau"><b>BFC Consulting</b><span>Fournit et maintient le service. N'a aucun accès aux dossiers ni aux documents de votre cabinet.</span></div>
-      <div class="niveau"><b>Votre cabinet</b><span>Gère son équipe, ses clients et ses accès.</span></div>
-      <div class="niveau"><b>Vos entreprises clientes</b><span>Chacune a son dossier, ses sous-dossiers et ses documents.</span></div>
+      <div class="niveau"><b>BFC Consulting</b><span class="d"><span class="fr">Fournit et maintient le service. N'a aucun accès aux dossiers ni aux documents de votre cabinet.</span><span class="en">Provides and maintains the service. Has no access to your firm's folders or documents.</span></span></div>
+      <div class="niveau"><b><span class="fr">Votre cabinet</span><span class="en">Your firm</span></b><span class="d"><span class="fr">Gère son équipe, ses clients et ses accès.</span><span class="en">Manages its team, its clients and their access.</span></span></div>
+      <div class="niveau"><b><span class="fr">Vos entreprises clientes</span><span class="en">Your client companies</span></b><span class="d"><span class="fr">Chacune a son dossier, ses sous-dossiers et ses documents.</span><span class="en">Each has its own folder, sub-folders and documents.</span></span></div>
     </div>
   </section>
 
   <section>
     <div class="bande">
-      <h2>La sécurité n'est pas une option</h2>
+      <h2><span class="fr">La sécurité n'est pas une option</span><span class="en">Security is not optional</span></h2>
       <ul>
-        <li><b>Connexion en deux temps :</b> mot de passe, puis code reçu par e-mail.</li>
-        <li><b>Documents privés :</b> jamais publics, accessibles uniquement aux personnes autorisées.</li>
-        <li><b>Double sauvegarde :</b> une copie automatique chaque nuit chez un second fournisseur.</li>
-        <li><b>Journal d'activité :</b> les actions importantes sont enregistrées.</li>
-        <li><b>Gros fichiers acceptés :</b> jusqu'à 500 Mo par document.</li>
+        <li><span class="fr"><b>Connexion en deux temps :</b> mot de passe, puis code reçu par e-mail.</span><span class="en"><b>Two-step sign-in:</b> password, then a code sent by e-mail.</span></li>
+        <li><span class="fr"><b>Documents privés :</b> jamais publics, accessibles uniquement aux personnes autorisées.</span><span class="en"><b>Private documents:</b> never public, only available to authorised people.</span></li>
+        <li><span class="fr"><b>Double sauvegarde :</b> une copie automatique chaque nuit chez un second fournisseur.</span><span class="en"><b>Double backup:</b> an automatic copy every night with a second provider.</span></li>
+        <li><span class="fr"><b>Journal d'activité :</b> les actions importantes sont enregistrées.</span><span class="en"><b>Activity log:</b> important actions are recorded.</span></li>
+        <li><span class="fr"><b>Gros fichiers acceptés :</b> jusqu'à 500 Mo par document.</span><span class="en"><b>Large files accepted:</b> up to 500 MB per document.</span></li>
       </ul>
     </div>
   </section>
 
   <section>
-    <h2>Et ensuite ?</h2>
+    <h2><span class="fr">Et ensuite ?</span><span class="en">What's next?</span></h2>
     <div class="grille deux">
-      <div class="carte"><h3>Cabinets comptables</h3><p>Disponible maintenant. Démonstration sur demande.</p></div>
-      <div class="carte"><h3>Avocats et architectes</h3><p>Bientôt disponible, avec la même organisation par client.</p></div>
+      <div class="carte"><h3><span class="fr">Cabinets comptables</span><span class="en">Accounting firms</span></h3><p><span class="fr">Disponible maintenant. Démonstration sur demande.</span><span class="en">Available now. Demo on request.</span></p></div>
+      <div class="carte"><h3><span class="fr">Avocats et architectes</span><span class="en">Lawyers and architects</span></h3><p><span class="fr">Bientôt disponible, avec la même organisation par client.</span><span class="en">Coming soon, with the same per-client organisation.</span></p></div>
     </div>
   </section>
 
   <section>
     <div class="contact">
-      <h2>Voyez-le en action</h2>
-      <p>Une démonstration de quelques minutes suffit. Les offres et tarifs vous sont présentés sur demande.</p>
-      <a class="btn" href="mailto:bbfcconsulting@gmail.com?subject=Demande%20de%20d%C3%A9monstration%20-%20BFC%20Safe%20Business&body=Bonjour%2C%0A%0AJe%20souhaite%20une%20d%C3%A9monstration%20de%20BFC%20Safe%20Business.%0A%0ANom%20du%20cabinet%20%3A%0AVille%20%3A%0AT%C3%A9l%C3%A9phone%20%3A">Écrire à BFC Consulting</a>
+      <h2><span class="fr">Voyez-le en action</span><span class="en">See it in action</span></h2>
+      <p><span class="fr">Une démonstration de quelques minutes suffit. Les offres et tarifs vous sont présentés sur demande.</span><span class="en">A few minutes is all a demo takes. Plans and prices are presented on request.</span></p>
+      <a class="btn js-mail" href="#"><span class="fr">Écrire à BFC Consulting</span><span class="en">Write to BFC Consulting</span></a>
     </div>
   </section>
+
+  <div class="signature">
+    <div class="nom">BOMBA Fouda Christophe</div>
+    <div class="role"><span class="fr">Promoteur · BFC Consulting</span><span class="en">Founder · BFC Consulting</span></div>
+    <div class="ligne">Douala, <span class="fr">Cameroun</span><span class="en">Cameroon</span></div>
+    <div class="ligne"><a href="mailto:bbfcconsulting@gmail.com">bbfcconsulting@gmail.com</a></div>
+  </div>
 
 </main>
 
 <footer>
-  <div class="cadre">BFC Safe Business · un service de BFC Consulting · Douala, Cameroun<br>
-  <a href="index.html" style="color:inherit">Espace de connexion</a></div>
+  <div class="cadre">BFC Safe Business · <span class="fr">un service de</span><span class="en">a service by</span> BFC Consulting<br>
+  © 2026 BFC Consulting · <span class="fr">Tous droits réservés.</span><span class="en">All rights reserved.</span><br>
+  <a href="index.html" style="color:inherit"><span class="fr">Espace de connexion</span><span class="en">Sign-in area</span></a></div>
 </footer>
 
+<script>
+(function(){
+  var MAIL='bbfcconsulting@gmail.com';
+  var T={
+    fr:{s:'Demande de démonstration - BFC Safe Business',b:'Bonjour,\n\nJe souhaite une démonstration de BFC Safe Business.\n\nNom du cabinet :\nVille :\nTéléphone :'},
+    en:{s:'Demo request - BFC Safe Business',b:'Hello,\n\nI would like a demo of BFC Safe Business.\n\nFirm name:\nCity:\nPhone:'}
+  };
+  function appliquer(l){
+    document.documentElement.setAttribute('data-lang',l);
+    document.documentElement.setAttribute('lang',l);
+    document.title=l==='fr'?'BFC Safe Business – Archivage sécurisé pour cabinets comptables':'BFC Safe Business – Secure archiving for accounting firms';
+    var h='mailto:'+MAIL+'?subject='+encodeURIComponent(T[l].s)+'&body='+encodeURIComponent(T[l].b);
+    document.querySelectorAll('.js-mail').forEach(function(a){a.setAttribute('href',h)});
+  }
+  var l='fr';
+  try{ var s=localStorage.getItem('bfc_lang'); if(s==='fr'||s==='en') l=s; else if(/^en/i.test(navigator.language||'')) l='en'; }catch(e){ if(/^en/i.test(navigator.language||'')) l='en'; }
+  appliquer(l);
+  document.querySelectorAll('.langues button').forEach(function(b){
+    b.addEventListener('click',function(){
+      var x=b.getAttribute('data-l'); appliquer(x);
+      try{localStorage.setItem('bfc_lang',x)}catch(e){}
+    });
+  });
+})();
+</script>
 </body>
 </html>
