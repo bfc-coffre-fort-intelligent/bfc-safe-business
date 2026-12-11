@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BFC Safe Business – L'archivage sécurisé des cabinets comptables</title>
+<meta name="description" content="BFC Safe Business : l'archivage sécurisé et organisé des documents de vos clients, pensé pour les cabinets comptables.">
+<style>
+:root{
+  --bg:#f6f8f7; --carte:#ffffff; --texte:#14231d; --doux:#51635a;
+  --vert:#0d6b4f; --vert-fonce:#094c38; --vert-clair:#e3f2ec; --trait:#d9e3de;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0e1714; --carte:#16231e; --texte:#eaf3ef; --doux:#9db3a9; --vert:#3fbf93; --vert-fonce:#2c9f77; --vert-clair:#173128; --trait:#26382f; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--texte);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;-webkit-text-size-adjust:100%}
+.cadre{max-width:960px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--trait)}
+header .cadre{display:flex;align-items:center;justify-content:space-between;height:58px}
+.marque{font-weight:800;letter-spacing:.2px;font-size:1.05rem}
+.marque span{color:var(--vert)}
+.btn{display:inline-block;padding:12px 20px;border-radius:10px;font-weight:700;text-decoration:none;font-size:1rem;border:2px solid var(--vert)}
+.btn.plein{background:var(--vert);color:#fff}
+.btn.vide{background:transparent;color:var(--vert)}
+header .btn{padding:8px 14px;font-size:.92rem}
+.hero{padding:44px 0 36px}
+.etiquette{display:inline-block;background:var(--vert-clair);color:var(--vert);font-weight:700;font-size:.85rem;padding:5px 12px;border-radius:999px}
+h1{font-size:clamp(1.9rem,7vw,3rem);line-height:1.12;margin:16px 0 14px;letter-spacing:-.02em}
+.hero p{font-size:1.1rem;color:var(--doux);max-width:36em;margin:0 0 22px}
+.actions{display:flex;flex-wrap:wrap;gap:12px}
+section{padding:34px 0}
+h2{font-size:1.5rem;margin:0 0 6px;letter-spacing:-.01em}
+.sous{color:var(--doux);margin:0 0 20px}
+.grille{display:grid;gap:14px}
+@media(min-width:720px){.grille.trois{grid-template-columns:repeat(3,1fr)}.grille.deux{grid-template-columns:repeat(2,1fr)}}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:18px}
+.carte h3{margin:0 0 6px;font-size:1.05rem}
+.carte p{margin:0;color:var(--doux);font-size:.97rem}
+.num{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--vert);color:#fff;font-weight:800;margin-bottom:10px}
+.niveaux{display:grid;gap:10px;margin-top:6px}
+.niveau{background:var(--carte);border:1px solid var(--trait);border-left:5px solid var(--vert);border-radius:12px;padding:14px 16px}
+.niveau b{display:block}
+.niveau span{color:var(--doux);font-size:.95rem}
+.bande{background:var(--vert-clair);border-radius:16px;padding:22px 18px}
+.bande ul{margin:10px 0 0;padding-left:20px}
+.bande li{margin:6px 0}
+.contact{text-align:center;background:var(--vert);color:#fff;border-radius:18px;padding:30px 18px}
+.contact h2{color:#fff}
+.contact p{margin:6px auto 18px;max-width:30em;opacity:.95}
+.contact .btn{background:#fff;color:var(--vert-fonce);border-color:#fff}
+footer{padding:26px 0 40px;color:var(--doux);font-size:.88rem;text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="cadre">
+    <div class="marque">BFC <span>Safe Business</span></div>
+    <a class="btn vide" href="index.html">Se connecter</a>
+  </div>
+</header>
+
+<main class="cadre">
+
+  <div class="hero">
+    <span class="etiquette">Pour les cabinets comptables</span>
+    <h1>Les documents de vos clients, bien rangés et bien protégés.</h1>
+    <p>BFC Safe Business est un coffre-fort numérique pour votre cabinet. Chaque entreprise cliente a son dossier, classé automatiquement. Votre équipe retrouve un document en quelques secondes, et rien ne se perd.</p>
+    <div class="actions">
+      <a class="btn plein" href="mailto:bbfcconsulting@gmail.com?subject=Demande%20de%20d%C3%A9monstration%20-%20BFC%20Safe%20Business&body=Bonjour%2C%0A%0AJe%20souhaite%20une%20d%C3%A9monstration%20de%20BFC%20Safe%20Business.%0A%0ANom%20du%20cabinet%20%3A%0AVille%20%3A%0AT%C3%A9l%C3%A9phone%20%3A">Demander une démonstration</a>
+      <a class="btn vide" href="#fonctionnement">Voir comment ça marche</a>
+    </div>
+  </div>
+
+  <section>
+    <h2>Ce que vous gagnez</h2>
+    <p class="sous">Fini les pièces éparpillées entre e-mails, téléphones et clés USB.</p>
+    <div class="grille trois">
+      <div class="carte"><h3>Un dossier par client</h3><p>Dès que vous ajoutez une entreprise, son arborescence de dossiers est créée automatiquement. Vos équipes rangent toutes de la même façon.</p></div>
+      <div class="carte"><h3>Retrouver vite</h3><p>Recherche de vos clients, dernier document déposé, documents encore « à classer » : vous voyez d'un coup d'œil où en est chaque dossier.</p></div>
+      <div class="carte"><h3>Chacun voit ce qu'il doit voir</h3><p>Le responsable du cabinet voit tout. Chaque collaborateur ne voit que les clients qui lui sont confiés.</p></div>
+    </div>
+  </section>
+
+  <section id="fonctionnement">
+    <h2>Comment ça marche</h2>
+    <p class="sous">Trois étapes, sans installation compliquée.</p>
+    <div class="grille trois">
+      <div class="carte"><div class="num">1</div><h3>Votre cabinet est créé</h3><p>BFC Consulting ouvre votre espace et invite le responsable du cabinet par e-mail.</p></div>
+      <div class="carte"><div class="num">2</div><h3>Vous invitez votre équipe</h3><p>Chaque collaborateur reçoit une invitation et se connecte avec son e-mail et un code de vérification.</p></div>
+      <div class="carte"><div class="num">3</div><h3>Vous déposez les documents</h3><p>Ajoutez les entreprises clientes, puis leurs documents depuis un téléphone ou un ordinateur.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Trois niveaux, bien séparés</h2>
+    <p class="sous">Votre cabinet reste maître de ses données.</p>
+    <div class="niveaux">
+      <div class="niveau"><b>BFC Consulting</b><span>Fournit et maintient le service. N'a aucun accès aux dossiers ni aux documents de votre cabinet.</span></div>
+      <div class="niveau"><b>Votre cabinet</b><span>Gère son équipe, ses clients et ses accès.</span></div>
+      <div class="niveau"><b>Vos entreprises clientes</b><span>Chacune a son dossier, ses sous-dossiers et ses documents.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="bande">
+      <h2>La sécurité n'est pas une option</h2>
+      <ul>
+        <li><b>Connexion en deux temps :</b> mot de passe, puis code reçu par e-mail.</li>
+        <li><b>Documents privés :</b> jamais publics, accessibles uniquement aux personnes autorisées.</li>
+        <li><b>Double sauvegarde :</b> une copie automatique chaque nuit chez un second fournisseur.</li>
+        <li><b>Journal d'activité :</b> les actions importantes sont enregistrées.</li>
+        <li><b>Gros fichiers acceptés :</b> jusqu'à 500 Mo par document.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Et ensuite ?</h2>
+    <div class="grille deux">
+      <div class="carte"><h3>Cabinets comptables</h3><p>Disponible maintenant. Démonstration sur demande.</p></div>
+      <div class="carte"><h3>Avocats et architectes</h3><p>Bientôt disponible, avec la même organisation par client.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="contact">
+      <h2>Voyez-le en action</h2>
+      <p>Une démonstration de quelques minutes suffit. Les offres et tarifs vous sont présentés sur demande.</p>
+      <a class="btn" href="mailto:bbfcconsulting@gmail.com?subject=Demande%20de%20d%C3%A9monstration%20-%20BFC%20Safe%20Business&body=Bonjour%2C%0A%0AJe%20souhaite%20une%20d%C3%A9monstration%20de%20BFC%20Safe%20Business.%0A%0ANom%20du%20cabinet%20%3A%0AVille%20%3A%0AT%C3%A9l%C3%A9phone%20%3A">Écrire à BFC Consulting</a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="cadre">BFC Safe Business · un service de BFC Consulting · Douala, Cameroun<br>
+  <a href="index.html" style="color:inherit">Espace de connexion</a></div>
+</footer>
+
+</body>
+</html>
