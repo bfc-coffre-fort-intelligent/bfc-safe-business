@@ -1,0 +1,1035 @@
+<!doctype html>
+<html lang="fr" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>BFC Safe Business</title>
+<style>
+:root{--or:#C9A227;--or-fonce:#7A5C00;--texte:#1F1B12;--gris:#5F5B50;--bord:#E6DCC0;--fond-or:#FBF8EE}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--texte);background:#fff;font-size:17px}
+header{border-bottom:2px solid var(--or);padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.marque{font-size:20px;font-weight:700;color:var(--or-fonce)}
+main{max-width:720px;margin:0 auto;padding:24px 18px}
+h1{font-size:28px;margin:0 0 6px}
+p{line-height:1.5}
+.gris{color:var(--gris)}
+.carte{border:1px solid var(--bord);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+input{border:1px solid #C9BE97;border-radius:10px;padding:0 14px;min-height:50px;font-size:17px;font-family:inherit}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--or);color:#1F1A0A;border:0;border-radius:10px;font-weight:700;font-size:18px;min-height:52px;padding:0 24px}
+.btn:disabled{opacity:.6}
+.lien{background:none;border:0;color:var(--or-fonce);font-weight:600;font-size:16px;padding:10px 0;text-align:left;text-decoration:underline}
+.msg{border-radius:10px;padding:12px 14px;font-size:16px;display:none}
+.msg.err{display:block;background:#FBECEC;color:#8A2B2B}
+.msg.ok{display:block;background:#EEF6E8;color:#2F5A1E}
+.client{border:1px solid var(--bord);border-radius:12px;padding:14px 18px;margin-top:10px}
+.client b{font-size:19px;display:block}
+button.client{display:block;width:100%;text-align:left;background:#fff;font-size:17px;color:inherit}
+.dossier{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid var(--bord);border-radius:12px;padding:16px 18px;margin-top:10px;font-size:19px;font-weight:600;color:var(--texte);min-height:60px}
+.dossier .fleche{color:var(--or-fonce);font-size:22px}
+.dossier.special{background:var(--fond-or);border-color:var(--or)}
+.chemin{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:6px 0 12px;font-size:16px}
+.chemin button{background:none;border:0;padding:6px 0;color:var(--or-fonce);font-weight:600;font-size:16px;text-decoration:underline}
+.chemin span{color:var(--gris)}
+.doc{border:1px solid var(--bord);border-radius:12px;padding:14px 18px;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.doc b{font-size:18px;word-break:break-word}
+.doc .btn{min-height:46px;font-size:16px;align-self:flex-start}
+.depots{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.depots div{font-size:16px;border-radius:10px;padding:10px 12px;background:var(--fond-or)}
+.depots .ok{background:#EEF6E8;color:#2F5A1E}.depots .ko{background:#FBECEC;color:#8A2B2B}
+h2{font-size:20px;margin:22px 0 4px}
+.doc label{flex-direction:row;align-items:center;gap:12px;font-weight:400}
+.doc input[type=checkbox]{width:26px;height:26px;min-height:0;padding:0;flex:none;accent-color:#7A5C00}
+.barre{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.btn2{background:#fff;border:2px solid var(--or);border-radius:10px;font-weight:700;font-size:16px;min-height:46px;padding:0 16px;color:var(--texte)}
+.choix{margin-top:14px}
+.membre{border:1px solid var(--bord);border-radius:12px;padding:14px 18px;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.membre b{font-size:18px;word-break:break-word}
+.membre .btn2{align-self:flex-start;min-height:44px;font-size:15px}
+.pastille{display:inline-block;border-radius:999px;padding:2px 10px;font-size:14px;background:var(--fond-or);border:1px solid var(--bord);color:var(--or-fonce);font-weight:600}
+.cases label{flex-direction:row;align-items:center;gap:12px;font-weight:500;padding:10px 0;border-bottom:1px solid var(--bord)}
+.cases input[type=checkbox]{width:26px;height:26px;min-height:0;padding:0;flex:none;accent-color:#7A5C00}
+select{border:1px solid #C9BE97;border-radius:10px;padding:0 14px;min-height:50px;font-size:17px;font-family:inherit;background:#fff}
+.choix button.dossier{font-size:17px;min-height:52px}
+.vide{border:1px dashed var(--bord);border-radius:12px;padding:18px;color:var(--gris);margin-top:10px}
+.cache{display:none}
+</style>
+</head>
+<body>
+<header>
+  <span class="marque">BFC Safe Business</span>
+  <span id="qui" class="gris"></span>
+</header>
+<main>
+
+<!-- Écran de connexion -->
+<section id="ecran-connexion">
+  <h1 id="titre-connexion">Connexion</h1>
+  <p class="gris" id="aide-connexion">Entrez l'adresse e-mail et le mot de passe de votre compte.</p>
+  <form class="carte" id="formulaire" autocomplete="on">
+    <label>Adresse e-mail
+      <input type="email" id="email" autocomplete="email" required>
+    </label>
+    <label id="bloc-mdp">Mot de passe
+      <input type="password" id="mdp" autocomplete="current-password" minlength="8">
+    </label>
+    <div class="msg" id="message"></div>
+    <button class="btn" id="bouton" type="submit">Se connecter</button>
+    <button class="lien" type="button" id="lien-oublie">Mot de passe oublié ?</button>
+    <button class="lien" type="button" id="lien-creer">Première connexion ? Créer mon mot de passe</button>
+  </form>
+</section>
+
+<!-- Nouveau mot de passe (après le lien reçu par e-mail) -->
+<section id="ecran-nouveau" class="cache">
+  <h1>Nouveau mot de passe</h1>
+  <p class="gris">Choisissez un mot de passe d'au moins 8 caractères.</p>
+  <form class="carte" id="formulaire-nouveau">
+    <label>Nouveau mot de passe
+      <input type="password" id="mdp-nouveau" autocomplete="new-password" minlength="8" required>
+    </label>
+    <div class="msg" id="message-nouveau"></div>
+    <button class="btn" type="submit">Enregistrer</button>
+  </form>
+</section>
+
+<!-- Code de confirmation reçu par e-mail -->
+<section id="ecran-code" class="cache">
+  <h1>Code de confirmation</h1>
+  <p class="gris" id="aide-code">Nous envoyons un code à 6 chiffres à votre adresse e-mail.</p>
+  <form class="carte" id="formulaire-code" autocomplete="off">
+    <label id="bloc-code">Code reçu par e-mail
+      <input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" required>
+    </label>
+    <div class="msg" id="message-code"></div>
+    <button class="btn" id="bouton-code" type="submit">Valider</button>
+    <button class="lien" type="button" id="lien-renvoyer">Renvoyer le code</button>
+    <button class="lien" type="button" id="lien-sortir">Se déconnecter</button>
+  </form>
+</section>
+
+<!-- Accueil du cabinet -->
+<section id="ecran-accueil" class="cache">
+  <h1 id="nom-cabinet">Mes clients</h1>
+  <p class="gris" id="sous-titre"></p>
+  <p><button class="btn" id="bouton-ajout" type="button" style="width:100%">+ Ajouter une entreprise cliente</button></p>
+  <p><button class="btn2" id="bouton-equipe" type="button" style="width:100%;display:none">👥 Mon équipe</button></p>
+  <p><button class="btn2" id="bouton-admin" type="button" style="width:100%;display:none">🛠 Administration BFC</button></p>
+  <input type="search" id="recherche" placeholder="🔍 Chercher un client" autocomplete="off" style="width:100%;margin-top:6px">
+  <div id="liste"></div>
+  <p><button class="lien" id="deconnexion" type="button">Se déconnecter</button></p>
+</section>
+
+<!-- Administration BFC -->
+<section id="ecran-admin" class="cache">
+  <p><button class="lien" id="retour-admin" type="button" style="display:none">← Mes clients</button></p>
+  <h1>Administration BFC</h1>
+  <p class="gris">Les cabinets abonnés. Vous voyez des chiffres, jamais leurs dossiers ni leurs documents.</p>
+  <input type="search" id="recherche-cabinet" placeholder="🔍 Chercher un cabinet" autocomplete="off" style="width:100%;margin-top:6px">
+  <div id="liste-cabinets"></div>
+  <h2>Créer un cabinet</h2>
+  <form class="carte" id="formulaire-cabinet" autocomplete="off">
+    <label>Nom du cabinet
+      <input type="text" id="cabinet-nom" maxlength="120" required>
+    </label>
+    <label>E-mail du responsable
+      <input type="email" id="cabinet-email" required>
+    </label>
+    <label>Nom du responsable (facultatif)
+      <input type="text" id="cabinet-resp" maxlength="80">
+    </label>
+    <div class="msg" id="message-cabinet"></div>
+    <button class="btn" id="bouton-cabinet" type="submit">Créer le cabinet</button>
+  </form>
+  <p><button class="lien" id="deconnexion-admin" type="button">Se déconnecter</button></p>
+</section>
+
+<!-- Mon équipe (responsable) -->
+<section id="ecran-equipe" class="cache">
+  <p><button class="lien" id="retour-equipe" type="button">← Mes clients</button></p>
+  <h1>Mon équipe</h1>
+  <p class="gris" id="aide-equipe">Invitez vos collaborateurs et confiez-leur des clients. Un collaborateur ne voit que les clients qui lui sont confiés.</p>
+  <div id="liste-equipe"></div>
+  <div class="carte choix cache" id="panel-acces">
+    <b id="titre-acces"></b>
+    <div class="cases" id="cases-acces"></div>
+    <div class="msg" id="message-acces"></div>
+    <button class="btn" id="enregistrer-acces" type="button">Enregistrer</button>
+    <button class="lien" type="button" id="annuler-acces">Annuler</button>
+  </div>
+  <h2>Inviter une personne</h2>
+  <form class="carte" id="formulaire-invite" autocomplete="off">
+    <label>Adresse e-mail
+      <input type="email" id="invite-email" required>
+    </label>
+    <label>Nom (facultatif)
+      <input type="text" id="invite-nom" maxlength="80">
+    </label>
+    <label>Rôle
+      <select id="invite-role">
+        <option value="collaborateur">Collaborateur</option>
+        <option value="responsable">Second responsable</option>
+      </select>
+    </label>
+    <div class="msg" id="message-invite"></div>
+    <button class="btn" id="bouton-invite" type="submit">Inviter</button>
+  </form>
+</section>
+
+<!-- Ajouter une entreprise cliente -->
+<section id="ecran-ajout" class="cache">
+  <p><button class="lien" id="retour-ajout" type="button">← Mes clients</button></p>
+  <h1>Nouvelle entreprise cliente</h1>
+  <p class="gris">Les dossiers (Administration, Comptabilité, Courriers et juridique, Opérations diverses, À classer) se créent tout seuls.</p>
+  <form class="carte" id="formulaire-ajout" autocomplete="off">
+    <label>Nom de l'entreprise
+      <input type="text" id="ajout-nom" maxlength="120" required>
+    </label>
+    <label>Secteur d'activité (facultatif)
+      <input type="text" id="ajout-secteur" maxlength="80" placeholder="Ex. Commerce de détail">
+    </label>
+    <label>NIU (facultatif)
+      <input type="text" id="ajout-niu" maxlength="40">
+    </label>
+    <label>RCCM (facultatif)
+      <input type="text" id="ajout-rccm" maxlength="40">
+    </label>
+    <div class="msg" id="message-ajout"></div>
+    <button class="btn" id="bouton-creer" type="submit">Créer l'entreprise</button>
+  </form>
+</section>
+
+<!-- Intérieur d'une entreprise cliente -->
+<section id="ecran-client" class="cache">
+  <p><button class="lien" id="retour-clients" type="button">← Mes clients</button></p>
+  <h1 id="nom-client"></h1>
+  <p class="gris" id="secteur-client"></p>
+  <div class="chemin" id="chemin"></div>
+  <div id="liste-dossiers"></div>
+  <div id="bloc-docs"></div>
+  <div class="carte choix cache" id="confirm-suppr" style="display:none">
+    <b id="titre-suppr"></b>
+    <p class="gris" id="noms-suppr" style="margin:0"></p>
+    <p style="margin:0">Cette action est définitive : les fichiers ne pourront pas être récupérés.</p>
+    <button class="btn" id="oui-suppr" type="button" style="background:#B3261E;color:#fff">Oui, supprimer définitivement</button>
+    <button class="lien" type="button" id="non-suppr">Annuler</button>
+  </div>
+  <div class="carte choix cache" id="choix-dossier">
+    <b id="titre-choix">Ranger dans quel dossier ?</b>
+    <div id="liste-choix"></div>
+    <button class="lien" type="button" id="annuler-choix">Annuler</button>
+  </div>
+  <div id="zone-depot" style="margin-top:20px">
+    <input type="file" id="fichiers" multiple class="cache">
+    <button class="btn" id="bouton-depot" type="button">Ajouter des fichiers</button>
+    <p class="gris" id="aide-depot" style="margin:8px 0 0"></p>
+    <div class="depots" id="depots"></div>
+  </div>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL = "https://lewxpdkwwxbtanxligit.supabase.co";
+// La clé publique est lue dans le fichier « cle.txt » (collée une seule fois sur GitHub).
+let db = null;
+const $ = (id) => document.getElementById(id);
+let utilisateurAffiche = null; // personne déjà connectée et vérifiée à l'écran
+let monRole = null;
+let estAdmin = false;
+let monCabinetId = null;
+let monUserId = null;
+let mode = "connexion"; // connexion | creer | oublie
+let enRecuperation = location.hash.includes("type=recovery");
+
+function montrer(nom) {
+  for (const e of ["ecran-connexion", "ecran-nouveau", "ecran-code", "ecran-accueil", "ecran-admin", "ecran-equipe", "ecran-ajout", "ecran-client"]) {
+    $(e).classList.toggle("cache", e !== nom);
+  }
+}
+function dire(id, texte, type) {
+  const m = $(id);
+  m.className = "msg" + (texte ? " " + type : "");
+  m.textContent = texte || "";
+}
+function traduireErreur(e) {
+  const t = (e && e.message || "").toLowerCase();
+  if (t.includes("invalid login")) return "Adresse e-mail ou mot de passe incorrect.";
+  if (t.includes("email not confirmed")) return "Votre adresse n'est pas encore confirmée. Ouvrez le message reçu par e-mail.";
+  if (t.includes("rate limit") || t.includes("too many")) return "Trop d'essais. Patientez quelques minutes puis recommencez.";
+  if (t.includes("password") && t.includes("6")) return "Le mot de passe est trop court.";
+  if (t.includes("network") || t.includes("fetch")) return "Connexion impossible. Vérifiez votre réseau et réessayez.";
+  return "Une erreur est survenue. Réessayez dans un instant.";
+}
+
+function reglerMode(m) {
+  mode = m;
+  dire("message", "");
+  const c = m === "connexion";
+  $("titre-connexion").textContent = c ? "Connexion" : m === "creer" ? "Créer mon mot de passe" : "Mot de passe oublié";
+  $("aide-connexion").textContent = c
+    ? "Entrez l'adresse e-mail et le mot de passe de votre compte."
+    : m === "creer"
+      ? "Utilisez l'adresse e-mail à laquelle votre cabinet vous a invité, puis choisissez un mot de passe. Vous recevrez un message pour confirmer."
+      : "Entrez votre adresse e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.";
+  $("bloc-mdp").style.display = m === "oublie" ? "none" : "";
+  $("mdp").required = m !== "oublie";
+  $("mdp").autocomplete = m === "creer" ? "new-password" : "current-password";
+  $("bouton").textContent = c ? "Se connecter" : m === "creer" ? "Créer mon accès" : "Envoyer le lien";
+  $("lien-oublie").style.display = c ? "" : "none";
+  $("lien-creer").textContent = c ? "Première connexion ? Créer mon mot de passe" : "← Retour à la connexion";
+}
+
+$("lien-oublie").onclick = () => reglerMode("oublie");
+$("lien-creer").onclick = () => reglerMode(mode === "connexion" ? "creer" : "connexion");
+
+$("formulaire").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const email = $("email").value.trim().toLowerCase();
+  const mdp = $("mdp").value;
+  const retour = location.origin + location.pathname;
+  $("bouton").disabled = true;
+  dire("message", "");
+  try {
+    if (mode === "connexion") {
+      const { error } = await db.auth.signInWithPassword({ email, password: mdp });
+      if (error) throw error;
+    } else if (mode === "creer") {
+      if (mdp.length < 8) { dire("message", "Le mot de passe doit avoir au moins 8 caractères.", "err"); return; }
+      const { error } = await db.auth.signUp({ email, password: mdp, options: { emailRedirectTo: retour } });
+      if (error) throw error;
+      dire("message", "Message envoyé. Ouvrez-le et touchez le lien pour confirmer votre adresse, puis revenez vous connecter.", "ok");
+    } else {
+      const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: retour });
+      if (error) throw error;
+      dire("message", "Si cette adresse existe, un lien vient d'être envoyé.", "ok");
+    }
+  } catch (e) {
+    dire("message", traduireErreur(e), "err");
+  } finally {
+    $("bouton").disabled = false;
+  }
+};
+
+$("formulaire-nouveau").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const { error } = await db.auth.updateUser({ password: $("mdp-nouveau").value });
+  if (error) { dire("message-nouveau", traduireErreur(error), "err"); return; }
+  enRecuperation = false;
+  history.replaceState(null, "", location.pathname);
+  await afficherSelonSession();
+};
+
+$("deconnexion").onclick = async () => { await db.auth.signOut(); };
+$("lien-sortir").onclick = async () => { await db.auth.signOut(); };
+
+// ---- Code de confirmation par e-mail ----
+let codeDejaDemande = false;
+let nonRattache = false;
+
+function texteErreurCode(e) {
+  const t = (e && e.message || "");
+  if (t.includes("TROP_VITE")) return "Un code vient déjà d'être envoyé. Utilisez-le, ou patientez une minute avant d'en demander un autre.";
+  if (t.includes("TROP_DE_CODES")) return "Trop de codes demandés. Patientez environ une heure puis recommencez.";
+  if (t.includes("CLE_ENVOI_ABSENTE")) return "L'envoi des codes n'est pas encore configuré. Contactez BFC Consulting.";
+  return "Le code n'a pas pu être envoyé. Réessayez dans un instant.";
+}
+
+async function demanderCode(session, forcer) {
+  if (codeDejaDemande && !forcer) return;
+  codeDejaDemande = true;
+  dire("message-code", "");
+  const { error } = await db.rpc("demander_code");
+  if (error) {
+    if ((error.message || "").includes("NON_AUTORISE")) {
+      nonRattache = true;
+      $("aide-code").textContent = "Votre adresse n'est rattachée à aucun cabinet. Demandez au responsable de votre cabinet de vous inviter.";
+      $("bloc-code").style.display = "none";
+      $("bouton-code").style.display = "none";
+      $("lien-renvoyer").style.display = "none";
+      return;
+    }
+    dire("message-code", texteErreurCode(error), (error.message || "").includes("TROP_VITE") ? "ok" : "err");
+    return;
+  }
+  dire("message-code", "Code envoyé. Regardez aussi dans les courriers indésirables.", "ok");
+}
+
+function afficherEcranCode(session) {
+  $("qui").textContent = session.user.email;
+  $("aide-code").textContent = "Nous envoyons un code à 6 chiffres à " + session.user.email + ". Il est valable 10 minutes.";
+  if (!nonRattache) {
+    $("bloc-code").style.display = "";
+    $("bouton-code").style.display = "";
+    $("lien-renvoyer").style.display = "";
+  }
+  if ($("ecran-code").classList.contains("cache")) $("code").value = "";
+  montrer("ecran-code");
+  if (!nonRattache) demanderCode(session, false);
+}
+
+$("lien-renvoyer").onclick = async () => {
+  const { data: { session } } = await db.auth.getSession();
+  if (session) demanderCode(session, true);
+};
+
+$("formulaire-code").onsubmit = async (ev) => {
+  ev.preventDefault();
+  $("bouton-code").disabled = true;
+  dire("message-code", "");
+  try {
+    const { data, error } = await db.rpc("verifier_code", { p_code: $("code").value });
+    if (error) throw error;
+    if (data === "ok") { await afficherSelonSession(); return; }
+    if (data === "incorrect") dire("message-code", "Code incorrect. Vérifiez et réessayez.", "err");
+    else if (data === "trop_essais") dire("message-code", "Trop d'essais. Touchez « Renvoyer le code » pour en recevoir un nouveau.", "err");
+    else dire("message-code", "Ce code a expiré. Touchez « Renvoyer le code » pour en recevoir un nouveau.", "err");
+  } catch (e) {
+    dire("message-code", "Vérification impossible. Réessayez dans un instant.", "err");
+  } finally {
+    $("bouton-code").disabled = false;
+  }
+};
+
+async function afficherAccueil(session) {
+  $("qui").textContent = session.user.email;
+  montrer("ecran-accueil");
+  $("liste").textContent = "Chargement…";
+  const [rMoi, rEnt, rAdm, rSuivi] = await Promise.all([
+    db.from("membres").select("role, cabinet_id, cabinets(nom)").eq("user_id", session.user.id).eq("statut", "actif").maybeSingle(),
+    db.from("entreprises").select("id, nom, secteur").order("nom"),
+    db.rpc("je_suis_admin_bfc"),
+    db.rpc("suivi_clients")
+  ]);
+  estAdmin = rAdm.data === true;
+  $("bouton-admin").style.display = estAdmin ? "" : "none";
+  const { data: moi, error: e1 } = rMoi;
+  if (e1) { $("liste").textContent = "Impossible de charger vos informations. Réessayez."; return; }
+  if (!moi && estAdmin) { ouvrirAdmin(false); return; }
+  if (!moi) {
+    $("nom-cabinet").textContent = "Aucun cabinet";
+    $("sous-titre").textContent = "Votre adresse n'est rattachée à aucun cabinet. Demandez au responsable de votre cabinet de vous inviter.";
+    $("liste").textContent = "";
+    return;
+  }
+  $("nom-cabinet").textContent = "Mes clients";
+  monRole = moi.role; monCabinetId = moi.cabinet_id; monUserId = session.user.id;
+  $("bouton-equipe").style.display = moi.role === "responsable" ? "" : "none";
+  const { data: ent, error: e2 } = rEnt;
+  if (e2) { $("liste").textContent = "Impossible de charger les clients. Réessayez."; return; }
+  $("sous-titre").textContent = moi.cabinets.nom + " · " + (moi.role === "responsable" ? "Responsable" : "Collaborateur") +
+    " · " + ent.length + (ent.length > 1 ? " entreprises clientes" : " entreprise cliente");
+  const suivi = {};
+  for (const x of (rSuivi.data || [])) suivi[x.entreprise_id] = x;
+  clientsAffiches = ent.map(e => Object.assign({}, e, { suivi: suivi[e.id] || null }));
+  $("recherche").value = "";
+  dessinerClients();
+}
+
+let clientsAffiches = [];
+function sansAccent(t) { return (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+function dessinerClients() {
+  const q = sansAccent($("recherche").value.trim());
+  const liste = $("liste");
+  liste.textContent = "";
+  const trouves = clientsAffiches.filter(e => !q || sansAccent(e.nom).includes(q) || sansAccent(e.secteur).includes(q));
+  if (!trouves.length) {
+    const v = document.createElement("div"); v.className = "vide";
+    v.textContent = clientsAffiches.length ? "Aucun client ne correspond à votre recherche." : "Aucune entreprise cliente pour l'instant.";
+    liste.appendChild(v);
+    return;
+  }
+  for (const e of trouves) {
+    const d = document.createElement("button");
+    d.type = "button";
+    d.className = "client";
+    d.onclick = () => ouvrirClient(e);
+    const b = document.createElement("b"); b.textContent = e.nom;
+    const s = document.createElement("span"); s.className = "gris"; s.textContent = e.secteur || "";
+    d.append(b, s);
+    const t = document.createElement("div"); t.style.marginTop = "6px";
+    const dern = document.createElement("span"); dern.className = "gris";
+    dern.textContent = e.suivi && e.suivi.dernier_ajout ? "Dernier document : " + lisibleDate(e.suivi.dernier_ajout) : "Aucun document pour l'instant";
+    t.appendChild(dern);
+    if (e.suivi && e.suivi.nb_a_classer > 0) {
+      const p = document.createElement("span"); p.className = "pastille"; p.style.marginLeft = "8px";
+      p.textContent = e.suivi.nb_a_classer + " à classer";
+      t.appendChild(p);
+    }
+    d.appendChild(t);
+    liste.appendChild(d);
+  }
+}
+$("recherche").oninput = dessinerClients;
+
+// ---- Administration BFC ----
+$("bouton-admin").onclick = () => ouvrirAdmin(true);
+$("deconnexion-admin").onclick = async () => { await db.auth.signOut(); };
+$("retour-admin").onclick = async () => {
+  const { data: { session } } = await db.auth.getSession();
+  if (session) afficherAccueil(session);
+};
+
+async function ouvrirAdmin(avecRetour) {
+  montrer("ecran-admin");
+  $("retour-admin").style.display = avecRetour ? "" : "none";
+  dire("message-cabinet", "");
+  const liste = $("liste-cabinets");
+  liste.textContent = "Chargement…";
+  const { data, error } = await db.rpc("admin_liste_cabinets");
+  if (error) { liste.textContent = "Impossible de charger les cabinets. Réessayez."; return; }
+  cabinetsAffiches = data;
+  $("recherche-cabinet").value = "";
+  dessinerCabinets();
+}
+
+let cabinetsAffiches = [];
+function dessinerCabinets() {
+  const liste = $("liste-cabinets");
+  const q = sansAccent($("recherche-cabinet").value.trim());
+  const data = cabinetsAffiches.filter(c => !q || sansAccent(c.nom).includes(q) || sansAccent(c.responsables).includes(q));
+  liste.textContent = "";
+  if (!data.length) { const v = document.createElement("div"); v.className = "vide"; v.textContent = cabinetsAffiches.length ? "Aucun cabinet ne correspond à votre recherche." : "Aucun cabinet pour l'instant."; liste.appendChild(v); }
+  for (const c of data) {
+    const d = document.createElement("div"); d.className = "membre";
+    const n = document.createElement("b"); n.textContent = c.nom;
+    const r = document.createElement("span"); r.className = "gris"; r.textContent = "Responsable(s) : " + (c.responsables || "—");
+    const k = document.createElement("span");
+    k.textContent = c.nb_membres + (c.nb_membres > 1 ? " personnes" : " personne") + " · " + c.nb_entreprises +
+      (c.nb_entreprises > 1 ? " clients" : " client") + " · " + c.nb_documents + (c.nb_documents > 1 ? " documents" : " document") +
+      " · " + lisibleTaille(Number(c.octets));
+    const dt = document.createElement("span"); dt.className = "gris"; dt.textContent = "Créé le " + lisibleDate(c.cree_le);
+    d.append(n, r, k, dt);
+    liste.appendChild(d);
+  }
+}
+
+$("recherche-cabinet").oninput = dessinerCabinets;
+
+$("formulaire-cabinet").onsubmit = async (ev) => {
+  ev.preventDefault();
+  $("bouton-cabinet").disabled = true;
+  dire("message-cabinet", "");
+  const email = $("cabinet-email").value.trim().toLowerCase();
+  const { error } = await db.rpc("creer_cabinet", {
+    p_nom: $("cabinet-nom").value.trim(), p_email_responsable: email, p_nom_responsable: $("cabinet-resp").value.trim() || null });
+  $("bouton-cabinet").disabled = false;
+  if (error) {
+    const t = error.message || "";
+    dire("message-cabinet", t.includes("DEJA_MEMBRE") ? "Cette personne appartient déjà à un cabinet."
+      : t.includes("duplicate") ? "Un cabinet ou un responsable existe déjà avec ces informations."
+      : "Le cabinet n'a pas pu être créé. Réessayez.", "err");
+    return;
+  }
+  $("formulaire-cabinet").reset();
+  await ouvrirAdmin($("retour-admin").style.display !== "none");
+  dire("message-cabinet", "Cabinet créé. Un e-mail d'invitation vient d'être envoyé à " + email + ". Si rien n'arrive dans quelques minutes, demandez de regarder les courriers indésirables.", "ok");
+};
+
+// ---- Mon équipe (responsable) ----
+let equipe = [], tousClients = [], acces = [], membreAcces = null;
+
+function texteErreurEquipe(e) {
+  const t = (e && e.message) || "";
+  if (t.includes("MAX_DEUX_RESPONSABLES")) return "Un cabinet peut avoir deux responsables au maximum.";
+  if (t.includes("DEJA_MEMBRE")) return "Cette personne appartient déjà à un cabinet.";
+  if (t.includes("DERNIER_RESPONSABLE")) return "Il faut garder au moins un responsable actif.";
+  if (t.includes("duplicate") || (e && e.code === "23505")) return "Cette adresse est déjà dans l'équipe.";
+  return "L'opération a échoué. Réessayez.";
+}
+const ROLES = { responsable: "Responsable", collaborateur: "Collaborateur" };
+const STATUTS = { actif: "Actif", invite: "Invité (pas encore connecté)", desactive: "Accès retiré" };
+
+$("bouton-equipe").onclick = () => ouvrirEquipe();
+$("retour-equipe").onclick = async () => {
+  const { data: { session } } = await db.auth.getSession();
+  if (session) afficherAccueil(session);
+};
+
+async function chargerEquipe() {
+  const [rM, rE, rA] = await Promise.all([
+    db.from("membres").select("id, user_id, email, nom, role, statut").eq("cabinet_id", monCabinetId).order("cree_le"),
+    db.from("entreprises").select("id, nom").order("nom"),
+    db.from("acces_entreprises").select("entreprise_id, membre_id")
+  ]);
+  equipe = rM.error ? [] : rM.data;
+  tousClients = rE.error ? [] : rE.data;
+  acces = rA.error ? [] : rA.data;
+  return !rM.error;
+}
+
+async function ouvrirEquipe() {
+  montrer("ecran-equipe");
+  $("panel-acces").classList.add("cache");
+  $("liste-equipe").textContent = "Chargement…";
+  dire("message-invite", "");
+  if (!(await chargerEquipe())) { $("liste-equipe").textContent = "Impossible de charger l'équipe. Réessayez."; return; }
+  afficherEquipe();
+}
+
+function afficherEquipe() {
+  const liste = $("liste-equipe");
+  liste.textContent = "";
+  for (const m of equipe) {
+    const c = document.createElement("div"); c.className = "membre";
+    const n = document.createElement("b"); n.textContent = m.nom || m.email;
+    const e = document.createElement("span"); e.className = "gris"; e.textContent = m.nom ? m.email : "";
+    const p = document.createElement("span");
+    const pas = document.createElement("span"); pas.className = "pastille"; pas.textContent = ROLES[m.role] + " · " + STATUTS[m.statut];
+    p.appendChild(pas);
+    c.append(n);
+    if (m.nom) c.append(e);
+    c.append(p);
+    const moi = m.user_id && m.user_id === monUserId;
+    if (m.role === "collaborateur" && m.statut !== "desactive") {
+      const nb = acces.filter((a) => a.membre_id === m.id).length;
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn2";
+      b.textContent = "Clients confiés (" + nb + ")";
+      b.onclick = () => ouvrirAcces(m);
+      c.append(b);
+    }
+    if (!moi) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn2";
+      if (m.statut === "desactive") {
+        b.textContent = "Réactiver";
+        b.onclick = () => changerMembre(m, "reactiver");
+      } else {
+        b.textContent = m.statut === "invite" ? "Annuler l'invitation" : "Retirer l'accès";
+        b.style.color = "#B3261E"; b.style.borderColor = "#B3261E";
+        b.onclick = () => {
+          if (confirm((m.statut === "invite" ? "Annuler l'invitation de " : "Retirer l'accès de ") + (m.nom || m.email) + " ?")) changerMembre(m, "retirer");
+        };
+      }
+      c.append(b);
+    }
+    liste.appendChild(c);
+  }
+}
+
+async function changerMembre(m, action) {
+  let error;
+  if (action === "retirer") {
+    ({ error } = m.statut === "invite"
+      ? await db.from("membres").delete().eq("id", m.id)
+      : await db.from("membres").update({ statut: "desactive" }).eq("id", m.id));
+  } else {
+    ({ error } = await db.from("membres").update({ statut: m.user_id ? "actif" : "invite" }).eq("id", m.id));
+  }
+  if (error) { alert(texteErreurEquipe(error)); return; }
+  await chargerEquipe();
+  afficherEquipe();
+}
+
+$("formulaire-invite").onsubmit = async (ev) => {
+  ev.preventDefault();
+  $("bouton-invite").disabled = true;
+  dire("message-invite", "");
+  const email = $("invite-email").value.trim().toLowerCase();
+  const { error } = await db.from("membres").insert({
+    cabinet_id: monCabinetId, email, nom: $("invite-nom").value.trim() || null, role: $("invite-role").value });
+  $("bouton-invite").disabled = false;
+  if (error) { dire("message-invite", texteErreurEquipe(error), "err"); return; }
+  $("formulaire-invite").reset();
+  await chargerEquipe();
+  afficherEquipe();
+  dire("message-invite", "Invitation enregistrée. Un e-mail d'invitation vient d'être envoyé à " + email + ". Si rien n'arrive dans quelques minutes, demandez de regarder les courriers indésirables.", "ok");
+};
+
+function ouvrirAcces(m) {
+  membreAcces = m;
+  $("titre-acces").textContent = "Clients confiés à " + (m.nom || m.email);
+  dire("message-acces", "");
+  const box = $("cases-acces"); box.textContent = "";
+  const siens = new Set(acces.filter((a) => a.membre_id === m.id).map((a) => a.entreprise_id));
+  for (const c of tousClients) {
+    const l = document.createElement("label");
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.dataset.id = c.id; cb.checked = siens.has(c.id);
+    const t = document.createElement("span"); t.textContent = c.nom;
+    l.append(cb, t); box.appendChild(l);
+  }
+  $("panel-acces").classList.remove("cache");
+  $("panel-acces").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("annuler-acces").onclick = () => $("panel-acces").classList.add("cache");
+$("enregistrer-acces").onclick = async () => {
+  const m = membreAcces;
+  const avant = new Set(acces.filter((a) => a.membre_id === m.id).map((a) => a.entreprise_id));
+  const apres = new Set(Array.from($("cases-acces").querySelectorAll("input:checked")).map((x) => x.dataset.id));
+  const ajouts = Array.from(apres).filter((x) => !avant.has(x));
+  const retraits = Array.from(avant).filter((x) => !apres.has(x));
+  $("enregistrer-acces").disabled = true;
+  try {
+    if (ajouts.length) {
+      const { error } = await db.from("acces_entreprises").insert(ajouts.map((id) => ({ entreprise_id: id, membre_id: m.id })));
+      if (error) throw error;
+    }
+    if (retraits.length) {
+      const { error } = await db.from("acces_entreprises").delete().eq("membre_id", m.id).in("entreprise_id", retraits);
+      if (error) throw error;
+    }
+    await chargerEquipe();
+    $("panel-acces").classList.add("cache");
+    afficherEquipe();
+  } catch (e) {
+    dire("message-acces", "L'enregistrement a échoué. Réessayez.", "err");
+  } finally {
+    $("enregistrer-acces").disabled = false;
+  }
+};
+
+// ---- Ajouter une entreprise cliente ----
+$("bouton-ajout").onclick = () => {
+  $("formulaire-ajout").reset();
+  dire("message-ajout", "");
+  montrer("ecran-ajout");
+  $("ajout-nom").focus();
+};
+$("retour-ajout").onclick = async () => {
+  const { data: { session } } = await db.auth.getSession();
+  if (session) afficherAccueil(session);
+};
+$("formulaire-ajout").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const nom = $("ajout-nom").value.trim();
+  if (!nom) { dire("message-ajout", "Le nom de l'entreprise est obligatoire.", "err"); return; }
+  const secteur = $("ajout-secteur").value.trim();
+  $("bouton-creer").disabled = true;
+  dire("message-ajout", "");
+  try {
+    const { data: id, error } = await db.rpc("creer_entreprise", {
+      p_nom: nom, p_secteur: secteur || null,
+      p_niu: $("ajout-niu").value.trim() || null, p_rccm: $("ajout-rccm").value.trim() || null });
+    if (error) throw error;
+    await ouvrirClient({ id, nom, secteur });
+  } catch (e) {
+    dire("message-ajout", (e && e.message || "").includes("NON_AUTORISE")
+      ? "Vous n'avez pas le droit d'ajouter une entreprise."
+      : "L'entreprise n'a pas pu être créée. Réessayez.", "err");
+  } finally {
+    $("bouton-creer").disabled = false;
+  }
+};
+
+// ---- Intérieur d'une entreprise cliente : navigation dans les dossiers ----
+let clientCourant = null;
+let tousDossiers = [];
+let tousDocs = [];
+let dossierCourant = null;
+let selection = new Set();
+
+const TAILLE_MAX = 524288000;
+function lisibleTaille(n) {
+  if (n < 1024) return n + " o";
+  if (n < 1048576) return Math.round(n / 1024) + " Ko";
+  if (n < 1073741824) return (n / 1048576).toFixed(1).replace(".", ",") + " Mo";
+  return (n / 1073741824).toFixed(2).replace(".", ",") + " Go";
+}
+function lisibleDate(iso) {
+  return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+}
+
+$("retour-clients").onclick = async () => {
+  const { data: { session } } = await db.auth.getSession();
+  if (session) afficherAccueil(session);
+};
+
+async function ouvrirClient(e) {
+  clientCourant = e;
+  $("nom-client").textContent = e.nom;
+  $("secteur-client").textContent = e.secteur || "";
+  $("chemin").textContent = "";
+  $("liste-dossiers").textContent = "Chargement…";
+  montrer("ecran-client");
+  const [rDos, rDocs] = await Promise.all([
+    db.from("dossiers").select("id, parent_id, nom, ordre, a_classer").eq("entreprise_id", e.id).order("ordre"),
+    db.from("documents").select("id, dossier_id, nom, taille, type_mime, chemin, ajoute_le")
+      .eq("entreprise_id", e.id).order("ajoute_le", { ascending: false })
+  ]);
+  if (rDos.error) { $("liste-dossiers").textContent = "Impossible de charger les dossiers. Réessayez."; return; }
+  tousDossiers = rDos.data;
+  tousDocs = rDocs.error ? [] : rDocs.data;
+  $("depots").textContent = "";
+  afficherDossier(null);
+}
+
+async function chargerDocs() {
+  const { data, error } = await db.from("documents")
+    .select("id, dossier_id, nom, taille, type_mime, chemin, ajoute_le")
+    .eq("entreprise_id", clientCourant.id).order("ajoute_le", { ascending: false });
+  tousDocs = error ? [] : data;
+}
+
+async function telecharger(doc) {
+  const { data, error } = await db.storage.from("documents").createSignedUrl(doc.chemin, 120, { download: doc.nom });
+  if (error || !data) { alert("Téléchargement impossible. Réessayez."); return; }
+  location.href = data.signedUrl;
+}
+
+function ligneDepot(texte, classe) {
+  const d = document.createElement("div");
+  if (classe) d.className = classe;
+  d.textContent = texte;
+  $("depots").appendChild(d);
+  return d;
+}
+
+function texteErreurDepot(e) {
+  const t = (e && e.message) || "";
+  if (t.includes("FICHIER_TROP_GROS") || t.toLowerCase().includes("exceeded the maximum")) return "fichier trop gros (500 Mo maximum)";
+  if (t.includes("NON_AUTORISE")) return "accès refusé";
+  if (t.includes("FICHIER_VIDE")) return "fichier vide";
+  return "échec de l'envoi";
+}
+
+$("bouton-depot").onclick = () => $("fichiers").click();
+$("fichiers").onchange = async () => {
+  const fichiers = Array.from($("fichiers").files);
+  $("fichiers").value = "";
+  if (!fichiers.length) return;
+  const cible = dossierCourant || (tousDossiers.find((d) => d.a_classer) || {}).id;
+  if (!cible) return;
+  $("bouton-depot").disabled = true;
+  $("depots").textContent = "";
+  let reussis = 0;
+  for (let i = 0; i < fichiers.length; i++) {
+    const f = fichiers[i];
+    const ligne = ligneDepot("Envoi " + (i + 1) + "/" + fichiers.length + " : " + f.name + " …");
+    try {
+      if (f.size === 0) throw new Error("FICHIER_VIDE");
+      if (f.size > TAILLE_MAX) throw new Error("FICHIER_TROP_GROS");
+      const { data: p, error: e1 } = await db.rpc("preparer_depot", {
+        p_dossier: cible, p_nom: f.name, p_taille: f.size, p_type: f.type || null });
+      if (e1) throw e1;
+      const { error: e2 } = await db.storage.from("documents").upload(p.chemin, f, {
+        contentType: f.type || "application/octet-stream", upsert: false });
+      if (e2) throw e2;
+      const { error: e3 } = await db.rpc("confirmer_depot", { p_id: p.id });
+      if (e3) throw e3;
+      ligne.className = "ok"; ligne.textContent = "✓ " + f.name;
+      reussis++;
+    } catch (e) {
+      ligne.className = "ko"; ligne.textContent = "✗ " + f.name + " : " + texteErreurDepot(e);
+    }
+  }
+  $("bouton-depot").disabled = false;
+  if (reussis) { await chargerDocs(); afficherDossier(dossierCourant, true); }
+};
+
+function demanderSuppression(docs) {
+  const choisis = docs.filter((d) => selection.has(d.id));
+  if (!choisis.length) return;
+  $("titre-suppr").textContent = "Supprimer " + choisis.length + (choisis.length > 1 ? " documents ?" : " document ?");
+  $("noms-suppr").textContent = choisis.map((d) => d.nom).join(" · ");
+  $("choix-dossier").classList.add("cache");
+  const c = $("confirm-suppr"); c.style.display = "flex"; c.classList.remove("cache");
+  c.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("non-suppr").onclick = () => { $("confirm-suppr").style.display = "none"; };
+$("oui-suppr").onclick = async () => {
+  const ids = Array.from(selection);
+  $("oui-suppr").disabled = true;
+  $("confirm-suppr").style.display = "none";
+  $("depots").textContent = "";
+  const ligne = ligneDepot("Suppression en cours…");
+  try {
+    const { data: chemins, error } = await db.rpc("supprimer_documents", { p_ids: ids });
+    if (error) throw error;
+    if (chemins && chemins.length) {
+      const { error: e2 } = await db.storage.from("documents").remove(chemins);
+      if (e2) throw e2;
+    }
+    await chargerDocs();
+    afficherDossier(dossierCourant, true);
+    $("depots").textContent = "";
+    ligneDepot("✓ " + (chemins ? chemins.length : 0) + " document(s) supprimé(s).", "ok");
+  } catch (e) {
+    ligne.className = "ko"; ligne.textContent = "✗ La suppression a échoué. Réessayez.";
+  } finally {
+    $("oui-suppr").disabled = false;
+  }
+};
+
+function cheminDe(d) {
+  const noms = [];
+  for (let c = d; c; c = c.parent_id && tousDossiers.find((x) => x.id === c.parent_id)) noms.unshift(c.nom);
+  return noms;
+}
+
+function ouvrirChoix() {
+  $("titre-choix").textContent = "Ranger " + selection.size + (selection.size > 1 ? " documents" : " document") + " dans quel dossier ?";
+  const liste = $("liste-choix");
+  liste.textContent = "";
+  const ordonner = (parent, niveau) => {
+    const fils = tousDossiers.filter((d) => (d.parent_id || null) === parent).sort((a, b) => a.ordre - b.ordre);
+    for (const d of fils) {
+      if (d.id !== dossierCourant) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "dossier" + (d.a_classer ? " special" : "");
+        b.style.marginLeft = (niveau * 16) + "px"; b.style.width = "calc(100% - " + (niveau * 16) + "px)";
+        b.textContent = (d.a_classer ? "📥 " : "") + d.nom;
+        b.onclick = () => ranger(d);
+        liste.appendChild(b);
+      }
+      ordonner(d.id, niveau + 1);
+    }
+  };
+  ordonner(null, 0);
+  $("choix-dossier").classList.remove("cache");
+  $("choix-dossier").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("annuler-choix").onclick = () => $("choix-dossier").classList.add("cache");
+
+async function ranger(dest) {
+  const ids = Array.from(selection);
+  $("choix-dossier").classList.add("cache");
+  $("depots").textContent = "";
+  const ligne = ligneDepot("Rangement en cours…");
+  const { data, error } = await db.rpc("ranger_documents", { p_ids: ids, p_dossier: dest.id });
+  if (error) { ligne.className = "ko"; ligne.textContent = "✗ Le rangement a échoué. Réessayez."; return; }
+  await chargerDocs();
+  afficherDossier(dossierCourant, true);
+  $("depots").textContent = "";
+  ligneDepot("✓ " + data + (data > 1 ? " documents rangés" : " document rangé") + " dans « " + cheminDe(dest).join(" › ") + " ».", "ok");
+}
+
+function afficherDossier(id, garderDepots) {
+  dossierCourant = id;
+  selection = new Set();
+  $("choix-dossier").classList.add("cache");
+  $("confirm-suppr").style.display = "none";
+  if (!garderDepots) $("depots").textContent = "";
+  // chemin (fil d'Ariane)
+  const chaine = [];
+  for (let c = id && tousDossiers.find((d) => d.id === id); c; c = c.parent_id && tousDossiers.find((d) => d.id === c.parent_id)) chaine.unshift(c);
+  const ch = $("chemin");
+  ch.textContent = "";
+  const racine = document.createElement("button");
+  racine.type = "button"; racine.textContent = "Dossiers"; racine.onclick = () => afficherDossier(null);
+  ch.appendChild(racine);
+  chaine.forEach((c, i) => {
+    const sep = document.createElement("span"); sep.textContent = "›"; ch.appendChild(sep);
+    if (i === chaine.length - 1) { const t = document.createElement("b"); t.textContent = c.nom; ch.appendChild(t); }
+    else { const b = document.createElement("button"); b.type = "button"; b.textContent = c.nom; b.onclick = () => afficherDossier(c.id); ch.appendChild(b); }
+  });
+  // contenu
+  const liste = $("liste-dossiers");
+  liste.textContent = "";
+  const enfants = tousDossiers.filter((d) => (d.parent_id || null) === id)
+    .sort((a, b) => a.ordre - b.ordre);
+  const blocDocs = $("bloc-docs");
+  blocDocs.textContent = "";
+  const docs = tousDocs.filter((x) => x.dossier_id === id);
+  const aClasser = (tousDossiers.find((d) => d.a_classer) || {}).id;
+  const dest = id ? (tousDossiers.find((d) => d.id === id) || {}).nom : "À classer";
+  $("bouton-depot").textContent = id ? "Ajouter des fichiers ici" : "Ajouter des fichiers (dans « À classer »)";
+  $("aide-depot").textContent = "Vous pouvez en choisir plusieurs à la fois. " + (id ? "Ils iront dans « " + dest + " »." : "Vous les rangerez ensuite.");
+  if (!enfants.length && !docs.length) {
+    const v = document.createElement("div"); v.className = "vide"; v.textContent = "Ce dossier est vide pour l'instant.";
+    liste.appendChild(v);
+  }
+  if (docs.length) {
+    const h = document.createElement("h2");
+    h.textContent = docs.length + (docs.length > 1 ? " documents" : " document");
+    blocDocs.appendChild(h);
+    const barre = document.createElement("div"); barre.className = "barre";
+    const tout = document.createElement("button"); tout.type = "button"; tout.className = "btn2";
+    const ranger = document.createElement("button"); ranger.type = "button"; ranger.className = "btn";
+    ranger.style.minHeight = "46px"; ranger.style.fontSize = "16px";
+    let suppr;
+    const majBarre = () => {
+      tout.textContent = selection.size === docs.length ? "Tout désélectionner" : "Tout sélectionner";
+      ranger.textContent = "Ranger la sélection (" + selection.size + ")";
+      ranger.disabled = selection.size === 0;
+      if (suppr) { suppr.textContent = "Supprimer (" + selection.size + ")"; suppr.disabled = selection.size === 0; suppr.style.opacity = selection.size ? "1" : ".5"; }
+    };
+    tout.onclick = () => {
+      if (selection.size === docs.length) selection.clear(); else docs.forEach((x) => selection.add(x.id));
+      blocDocs.querySelectorAll("input[type=checkbox]").forEach((cb) => { cb.checked = selection.has(cb.dataset.id); });
+      majBarre();
+    };
+    ranger.onclick = () => ouvrirChoix();
+    barre.append(tout, ranger);
+    suppr = null;
+    if (monRole === "responsable") {
+      suppr = document.createElement("button"); suppr.type = "button"; suppr.className = "btn2";
+      suppr.style.borderColor = "#B3261E"; suppr.style.color = "#B3261E";
+      suppr.onclick = () => demanderSuppression(docs);
+      barre.appendChild(suppr);
+    }
+    blocDocs.appendChild(barre);
+    majBarre();
+    for (const d of docs) {
+      const c = document.createElement("div"); c.className = "doc";
+      const lab = document.createElement("label");
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.dataset.id = d.id;
+      cb.onchange = () => { if (cb.checked) selection.add(d.id); else selection.delete(d.id); majBarre(); };
+      const n = document.createElement("b"); n.textContent = d.nom;
+      lab.append(cb, n);
+      const m = document.createElement("span"); m.className = "gris";
+      m.textContent = lisibleTaille(d.taille) + " · ajouté le " + lisibleDate(d.ajoute_le);
+      const bt = document.createElement("button"); bt.type = "button"; bt.className = "btn"; bt.textContent = "Télécharger";
+      bt.onclick = () => telecharger(d);
+      c.append(lab, m, bt);
+      blocDocs.appendChild(c);
+    }
+  }
+  for (const d of enfants) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "dossier" + (d.a_classer ? " special" : "");
+    const n = document.createElement("span"); n.textContent = (d.a_classer ? "📥 " : "") + d.nom;
+    const f = document.createElement("span"); f.className = "fleche";
+    const aSous = tousDossiers.some((x) => x.parent_id === d.id);
+    f.textContent = aSous ? "›" : "";
+    b.append(n, f);
+    b.onclick = () => afficherDossier(d.id);
+    liste.appendChild(b);
+  }
+}
+
+async function afficherSelonSession() {
+  const { data: { session } } = await db.auth.getSession();
+  if (enRecuperation && session) { $("qui").textContent = ""; montrer("ecran-nouveau"); return; }
+  if (session) {
+    const { data: ok } = await db.rpc("session_verifiee");
+    if (ok === true) { utilisateurAffiche = session.user.id; await afficherAccueil(session); return; }
+    afficherEcranCode(session);
+    return;
+  }
+  codeDejaDemande = false;
+  nonRattache = false;
+  utilisateurAffiche = null;
+  $("qui").textContent = "";
+  montrer("ecran-connexion");
+}
+
+async function demarrer() {
+  reglerMode("connexion");
+  let cle = "";
+  try {
+    const r = await fetch("cle.txt", { cache: "no-store" });
+    cle = (await r.text()).trim();
+  } catch (e) {}
+  if (!cle.startsWith("sb_publishable_") && !cle.startsWith("eyJ")) {
+    dire("message", "La clé publique n'est pas encore installée (fichier cle.txt).", "err");
+    $("bouton").disabled = true;
+    return;
+  }
+  db = window.supabase.createClient(SUPABASE_URL, cle);
+  db.auth.onAuthStateChange((evenement, sess) => {
+    if (evenement === "INITIAL_SESSION") return; // déjà géré au démarrage
+    if (evenement === "PASSWORD_RECOVERY") enRecuperation = true;
+    else if (evenement === "SIGNED_OUT") utilisateurAffiche = null;
+    else if (utilisateurAffiche && sess && sess.user && sess.user.id === utilisateurAffiche) return; // même personne déjà à l'écran : on ne bouge rien
+    setTimeout(afficherSelonSession, 0);
+  });
+  afficherSelonSession();
+}
+demarrer();
+</script>
+</body>
+</html>
