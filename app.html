@@ -56,6 +56,11 @@ select{border:1px solid #C9BE97;border-radius:10px;padding:0 14px;min-height:50p
 .choix button.dossier{font-size:17px;min-height:52px}
 .vide{border:1px dashed var(--bord);border-radius:12px;padding:18px;color:var(--gris);margin-top:10px}
 .cache{display:none}
+.bandeau{border-radius:12px;padding:14px 16px;margin:12px 0;font-size:16px;line-height:1.4;border:1px solid var(--bord);background:var(--fond-or);color:var(--texte)}
+.bandeau.alerte{background:#FFF4DC;border-color:#E3B341}
+.bandeau.bloque{background:#FBECEC;border-color:#D99;color:#8A2B2B}
+.pay{display:none;flex-direction:column;gap:10px;border-top:1px solid var(--bord);padding-top:10px}
+.pay.ouvert{display:flex}
 </style>
 </head>
 <body>
@@ -132,6 +137,7 @@ select{border:1px solid #C9BE97;border-radius:10px;padding:0 14px;min-height:50p
 <section id="ecran-accueil" class="cache">
   <h1 id="nom-cabinet">Mes clients</h1>
   <p class="gris" id="sous-titre"></p>
+  <div class="bandeau cache" id="bandeau-abo"></div>
   <p><button class="btn" id="bouton-ajout" type="button" style="width:100%">+ Ajouter une entreprise cliente</button></p>
   <p><button class="btn2" id="bouton-equipe" type="button" style="width:100%;display:none">👥 Mon équipe</button></p>
   <p><button class="btn2" id="bouton-admin" type="button" style="width:100%;display:none">🛠 Administration BFC</button></p>
@@ -445,9 +451,40 @@ async function afficherAccueil(session) {
   clientsAffiches = ent.map(e => Object.assign({}, e, { suivi: suivi[e.id] || null }));
   $("recherche").value = "";
   dessinerClients();
+  chargerAbonnement();
 }
 
 let clientsAffiches = [];
+let aboBloque = false;
+const CONTACT_BFC = "+237 696 16 65 93";
+const NOMS_PALIERS = { 1: "jusqu'à 15 entreprises", 2: "16 à 50 entreprises", 3: "51 à 100 entreprises", 4: "plus de 100 entreprises" };
+function jours(n) { return n + (n > 1 ? " jours" : " jour"); }
+async function chargerAbonnement() {
+  const b = $("bandeau-abo");
+  b.className = "bandeau cache"; b.textContent = ""; aboBloque = false;
+  $("bouton-ajout").disabled = false;
+  const { data: a, error } = await db.rpc("mon_abonnement");
+  if (error || !a) return;
+  let texte = "", classe = "bandeau";
+  if (a.statut === "bloque") {
+    aboBloque = true; classe += " bloque";
+    texte = "Abonnement impayé. Vous pouvez consulter et télécharger tous vos documents, mais les ajouts sont bloqués jusqu'au règlement. Contactez BFC : " + CONTACT_BFC + ".";
+  } else if (a.statut === "grace") {
+    classe += " alerte";
+    texte = "Votre abonnement est arrivé à échéance. Il vous reste " + jours(Math.max(0, 7 + a.jours_restants)) + " pour régler avant le blocage des ajouts. Contactez BFC : " + CONTACT_BFC + ".";
+  } else if (a.depasse) {
+    classe += " alerte";
+    texte = "Vous suivez " + a.nb_entreprises + " entreprises, votre formule en autorise " + a.limite + ". Passez à la formule suivante : contactez BFC au " + CONTACT_BFC + ".";
+  } else if (a.essai) {
+    texte = "Essai gratuit : il vous reste " + jours(a.jours_restants) + ".";
+    if (a.jours_restants <= 7) classe += " alerte";
+  } else if (a.jours_restants <= 7) {
+    classe += " alerte";
+    texte = "Votre abonnement se termine dans " + jours(a.jours_restants) + ". Pensez à le renouveler : " + CONTACT_BFC + ".";
+  }
+  if (aboBloque) $("bouton-ajout").disabled = true;
+  if (texte) { b.className = classe; b.textContent = texte; }
+}
 function sansAccent(t) { return (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
 function dessinerClients() {
   const q = sansAccent($("recherche").value.trim());
@@ -497,14 +534,18 @@ async function ouvrirAdmin(avecRetour) {
   dire("message-cabinet", "");
   const liste = $("liste-cabinets");
   liste.textContent = "Chargement…";
-  const { data, error } = await db.rpc("admin_liste_cabinets");
+  const [rc, ra] = await Promise.all([db.rpc("admin_liste_cabinets"), db.rpc("admin_abonnements")]);
+  const { data, error } = rc;
   if (error) { liste.textContent = "Impossible de charger les cabinets. Réessayez."; return; }
+  aboParCabinet = {};
+  for (const x of (ra.data || [])) { const o = { id: x.cabinet_id, info: x.info }; aboParCabinet[String(x.cabinet_id)] = o; aboParCabinet["nom:" + x.nom] = o; }
   cabinetsAffiches = data;
   $("recherche-cabinet").value = "";
   dessinerCabinets();
 }
 
 let cabinetsAffiches = [];
+let aboParCabinet = {};
 function dessinerCabinets() {
   const liste = $("liste-cabinets");
   const q = sansAccent($("recherche-cabinet").value.trim());
@@ -521,8 +562,49 @@ function dessinerCabinets() {
       " · " + lisibleTaille(Number(c.octets));
     const dt = document.createElement("span"); dt.className = "gris"; dt.textContent = "Créé le " + lisibleDate(c.cree_le);
     d.append(n, r, k, dt);
+    d.appendChild(blocAbonnement(c));
     liste.appendChild(d);
   }
+}
+
+function blocAbonnement(c) {
+  const entree = aboParCabinet[String(c.id !== undefined ? c.id : c.cabinet_id)] || aboParCabinet["nom:" + c.nom] || null;
+  const a = entree ? entree.info : null;
+  const boite = document.createElement("div"); boite.style.cssText = "display:flex;flex-direction:column;gap:8px";
+  const ligne = document.createElement("span");
+  if (a) {
+    const noms = { actif: a.essai ? "Essai gratuit" : "Abonnement à jour", grace: "Échu (délai de grâce)", bloque: "Impayé : ajouts bloqués" };
+    ligne.textContent = "💳 " + (noms[a.statut] || a.statut) + " · jusqu'au " + lisibleDate(a.acces_jusqu) +
+      " · formule : " + (NOMS_PALIERS[a.palier] || "") + " · " + a.nb_entreprises + " entreprise(s)" + (a.depasse ? " (palier dépassé)" : "");
+  } else ligne.textContent = "💳 Abonnement : information indisponible";
+  if (!entree) { boite.appendChild(ligne); return boite; }
+  const bouton = document.createElement("button"); bouton.type = "button"; bouton.className = "btn2"; bouton.textContent = "Confirmer un paiement";
+  const pay = document.createElement("div"); pay.className = "pay";
+  const sp = document.createElement("select");
+  for (const [v, t] of [[1, "Formule 1 : jusqu'à 15 entreprises (25 000 FCFA/mois)"], [2, "Formule 2 : 16 à 50 (60 000 FCFA/mois)"], [3, "Formule 3 : 51 à 100 (90 000 FCFA/mois)"]]) {
+    const o = document.createElement("option"); o.value = v; o.textContent = t; if (a && a.palier === v) o.selected = true; sp.appendChild(o);
+  }
+  const sc = document.createElement("select");
+  for (const [v, t] of [["mensuel", "Paiement d'un mois"], ["annuel", "Paiement d'un an (10 mois payés pour 12)"]]) {
+    const o = document.createElement("option"); o.value = v; o.textContent = t; sc.appendChild(o);
+  }
+  const sm = document.createElement("select");
+  for (const t of ["Mobile Money", "Virement", "Espèces"]) { const o = document.createElement("option"); o.value = t; o.textContent = t; sm.appendChild(o); }
+  const val = document.createElement("button"); val.type = "button"; val.className = "btn"; val.textContent = "Valider le paiement";
+  const msg = document.createElement("div"); msg.className = "msg";
+  pay.append(sp, sc, sm, val, msg);
+  bouton.onclick = () => pay.classList.toggle("ouvert");
+  val.onclick = async () => {
+    const mt = sc.value === "annuel" ? [250000, 600000, 900000][sp.value - 1] : [25000, 60000, 90000][sp.value - 1];
+    if (!confirm("Confirmer la réception de " + mt.toLocaleString("fr-FR") + " FCFA pour " + c.nom + " ?")) return;
+    val.disabled = true; msg.className = "msg";
+    const { error } = await db.rpc("admin_confirmer_paiement", { p_cabinet: entree.id, p_palier: Number(sp.value), p_cycle: sc.value, p_mode: sm.value });
+    val.disabled = false;
+    if (error) { msg.className = "msg err"; msg.textContent = "Le paiement n'a pas pu être enregistré. Réessayez."; return; }
+    ouvrirAdmin($("retour-admin").style.display !== "none");
+  };
+  boite.append(ligne, bouton, pay);
+  return boite;
 }
 
 $("recherche-cabinet").oninput = dessinerCabinets;
@@ -723,7 +805,9 @@ $("formulaire-ajout").onsubmit = async (ev) => {
     if (error) throw error;
     await ouvrirClient({ id, nom, secteur });
   } catch (e) {
-    dire("message-ajout", (e && e.message || "").includes("NON_AUTORISE")
+    dire("message-ajout", (e && e.message || "").includes("abonnement_impaye")
+      ? "Abonnement impayé : les ajouts sont bloqués jusqu'au règlement. Contactez BFC : " + CONTACT_BFC + "."
+      : (e && e.message || "").includes("NON_AUTORISE")
       ? "Vous n'avez pas le droit d'ajouter une entreprise."
       : "L'entreprise n'a pas pu être créée. Réessayez.", "err");
   } finally {
@@ -797,6 +881,7 @@ function ligneDepot(texte, classe) {
 function texteErreurDepot(e) {
   const t = (e && e.message) || "";
   if (t.includes("FICHIER_TROP_GROS") || t.toLowerCase().includes("exceeded the maximum")) return "fichier trop gros (500 Mo maximum)";
+  if (t.includes("abonnement_impaye")) return "abonnement impayé : ajouts bloqués";
   if (t.includes("NON_AUTORISE")) return "accès refusé";
   if (t.includes("FICHIER_VIDE")) return "fichier vide";
   return "échec de l'envoi";
