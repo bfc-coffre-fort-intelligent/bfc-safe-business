@@ -143,6 +143,10 @@ select{border:1px solid #C9BE97;border-radius:10px;padding:0 14px;min-height:50p
   <p><button class="btn2" id="bouton-admin" type="button" style="width:100%;display:none">🛠 Administration BFC</button></p>
   <input type="search" id="recherche" placeholder="🔍 Chercher un client" autocomplete="off" style="width:100%;margin-top:6px">
   <div id="liste"></div>
+  <div id="bloc-archives" class="cache" style="margin-top:14px">
+    <button class="lien" id="bouton-archives" type="button"></button>
+    <div id="liste-archives" class="cache"></div>
+  </div>
   <p><button class="lien" id="deconnexion" type="button">Se déconnecter</button></p>
 </section>
 
@@ -250,6 +254,10 @@ select{border:1px solid #C9BE97;border-radius:10px;padding:0 14px;min-height:50p
     <button class="btn" id="bouton-depot" type="button">Ajouter des fichiers</button>
     <p class="gris" id="aide-depot" style="margin:8px 0 0"></p>
     <div class="depots" id="depots"></div>
+  </div>
+  <div id="zone-archiver" class="cache" style="margin-top:28px;border-top:1px solid var(--bord);padding-top:14px">
+    <button class="btn2" id="bouton-archiver" type="button">Archiver cette entreprise</button>
+    <p class="gris" style="margin:8px 0 0">Elle disparaît de la liste et ne compte plus dans votre formule. Ses documents sont conservés et vous pouvez la réactiver.</p>
   </div>
 </section>
 
@@ -424,7 +432,7 @@ async function afficherAccueil(session) {
   $("liste").textContent = "Chargement…";
   const [rMoi, rEnt, rAdm, rSuivi] = await Promise.all([
     db.from("membres").select("role, cabinet_id, cabinets(nom)").eq("user_id", session.user.id).eq("statut", "actif").maybeSingle(),
-    db.from("entreprises").select("id, nom, secteur").order("nom"),
+    db.from("entreprises").select("id, nom, secteur, archivee_le").order("nom"),
     db.rpc("je_suis_admin_bfc"),
     db.rpc("suivi_clients")
   ]);
@@ -442,8 +450,11 @@ async function afficherAccueil(session) {
   $("nom-cabinet").textContent = "Mes clients";
   monRole = moi.role; monCabinetId = moi.cabinet_id; monUserId = session.user.id;
   $("bouton-equipe").style.display = moi.role === "responsable" ? "" : "none";
-  const { data: ent, error: e2 } = rEnt;
+  const { data: toutes, error: e2 } = rEnt;
   if (e2) { $("liste").textContent = "Impossible de charger les clients. Réessayez."; return; }
+  const ent = toutes.filter(x => !x.archivee_le);
+  archivees = toutes.filter(x => x.archivee_le);
+  dessinerArchives();
   $("sous-titre").textContent = moi.cabinets.nom + " · " + (moi.role === "responsable" ? "Responsable" : "Collaborateur") +
     " · " + ent.length + (ent.length > 1 ? " entreprises clientes" : " entreprise cliente");
   const suivi = {};
@@ -455,6 +466,31 @@ async function afficherAccueil(session) {
 }
 
 let clientsAffiches = [];
+let archivees = [];
+function dessinerArchives() {
+  const bloc = $("bloc-archives"), liste = $("liste-archives");
+  liste.textContent = "";
+  if (monRole !== "responsable" || !archivees.length) { bloc.classList.add("cache"); return; }
+  bloc.classList.remove("cache");
+  $("bouton-archives").textContent = (liste.dataset.ouvert === "1" ? "Masquer" : "Voir") + " les entreprises archivées (" + archivees.length + ")";
+  if (liste.dataset.ouvert !== "1") { liste.classList.add("cache"); return; }
+  liste.classList.remove("cache");
+  for (const e of archivees) {
+    const d = document.createElement("div"); d.className = "client";
+    const b = document.createElement("b"); b.textContent = e.nom;
+    const s = document.createElement("span"); s.className = "gris"; s.textContent = (e.secteur || "") + (e.secteur ? " · " : "") + "Archivée";
+    const r = document.createElement("button"); r.type = "button"; r.className = "btn2"; r.style.marginTop = "8px"; r.textContent = "Réactiver";
+    r.onclick = async () => {
+      r.disabled = true;
+      const { error } = await db.rpc("archiver_entreprise", { p_id: e.id, p_archiver: false });
+      if (error) { r.disabled = false; alert("L'entreprise n'a pas pu être réactivée. Réessayez."); return; }
+      const { data: { session } } = await db.auth.getSession();
+      afficherAccueil(session);
+    };
+    d.append(b, s, r);
+    liste.appendChild(d);
+  }
+}
 let aboBloque = false;
 const CONTACT_BFC = "+237 696 16 65 93";
 const NOMS_PALIERS = { 1: "jusqu'à 15 entreprises", 2: "16 à 50 entreprises", 3: "51 à 100 entreprises", 4: "plus de 100 entreprises" };
@@ -519,6 +555,7 @@ function dessinerClients() {
   }
 }
 $("recherche").oninput = dessinerClients;
+$("bouton-archives").onclick = () => { const l = $("liste-archives"); l.dataset.ouvert = l.dataset.ouvert === "1" ? "0" : "1"; dessinerArchives(); };
 
 // ---- Administration BFC ----
 $("bouton-admin").onclick = () => ouvrirAdmin(true);
@@ -652,7 +689,7 @@ $("retour-equipe").onclick = async () => {
 async function chargerEquipe() {
   const [rM, rE, rA] = await Promise.all([
     db.from("membres").select("id, user_id, email, nom, role, statut").eq("cabinet_id", monCabinetId).order("cree_le"),
-    db.from("entreprises").select("id, nom").order("nom"),
+    db.from("entreprises").select("id, nom").is("archivee_le", null).order("nom"),
     db.from("acces_entreprises").select("entreprise_id, membre_id")
   ]);
   equipe = rM.error ? [] : rM.data;
@@ -845,6 +882,7 @@ async function ouvrirClient(e) {
   $("chemin").textContent = "";
   $("liste-dossiers").textContent = "Chargement…";
   montrer("ecran-client");
+  $("zone-archiver").classList.toggle("cache", monRole !== "responsable");
   const [rDos, rDocs] = await Promise.all([
     db.from("dossiers").select("id, parent_id, nom, ordre, a_classer").eq("entreprise_id", e.id).order("ordre"),
     db.from("documents").select("id, dossier_id, nom, taille, type_mime, chemin, ajoute_le")
@@ -856,6 +894,17 @@ async function ouvrirClient(e) {
   $("depots").textContent = "";
   afficherDossier(null);
 }
+
+$("bouton-archiver").onclick = async () => {
+  if (!clientCourant) return;
+  if (!confirm("Archiver « " + clientCourant.nom + " » ? Elle disparaîtra de la liste et ne comptera plus dans votre formule. Ses documents sont conservés et vous pourrez la réactiver.")) return;
+  $("bouton-archiver").disabled = true;
+  const { error } = await db.rpc("archiver_entreprise", { p_id: clientCourant.id, p_archiver: true });
+  $("bouton-archiver").disabled = false;
+  if (error) { alert("L'entreprise n'a pas pu être archivée. Réessayez."); return; }
+  const { data: { session } } = await db.auth.getSession();
+  afficherAccueil(session);
+};
 
 async function chargerDocs() {
   const { data, error } = await db.from("documents")
