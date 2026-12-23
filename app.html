@@ -168,6 +168,18 @@ select{border:1px solid #C9BE97;border-radius:10px;padding:0 14px;min-height:50p
     <label>Nom du responsable (facultatif)
       <input type="text" id="cabinet-resp" maxlength="80">
     </label>
+    <label>Type de client
+      <select id="cabinet-type">
+        <option value="comptable">Cabinet comptable (rangement habituel)</option>
+        <option value="avocats">Cabinet d'avocats</option>
+        <option value="architecture">Cabinet d'architecture</option>
+        <option value="entreprise">Entreprise unique</option>
+      </select>
+    </label>
+    <label id="zone-rubriques" class="cache">Rubriques de ses entreprises (une par ligne, sous-dossiers après « : » séparés par des virgules)
+      <textarea id="cabinet-rubriques" rows="12" style="border:1px solid #C9BE97;border-radius:10px;padding:12px 14px;font-size:16px;font-family:inherit"></textarea>
+      <span class="gris" style="font-weight:400">« À classer » s'ajoute tout seul. Vous pouvez ajouter, renommer ou retirer des lignes.</span>
+    </label>
     <div class="msg" id="message-cabinet"></div>
     <button class="btn" id="bouton-cabinet" type="submit">Créer le cabinet</button>
   </form>
@@ -646,6 +658,47 @@ function blocAbonnement(c) {
 
 $("recherche-cabinet").oninput = dessinerCabinets;
 
+// Modèles de rangement proposés selon le type de client (réglés par l'administration BFC)
+const MODELES_RANGEMENT = {
+  avocats: [
+    "Administration du client : Identité, Statuts et RCCM, Pouvoirs et mandats, Convention d'honoraires, Autres",
+    "Affaires en cours : Contentieux, Conseil, Recouvrement, Autres",
+    "Procédures et décisions : Assignations, Conclusions, Jugements, Actes, Autres",
+    "Pièces et correspondances : Pièces du client, Échanges avec la partie adverse, Courriers, Autres",
+    "Honoraires et facturation",
+    "Autres"],
+  architecture: [
+    "Administration du client : Identité, Contrats, Mandats, Autres",
+    "Études et plans : Esquisses, Avant-projets, Plans d'exécution, Autres",
+    "Permis et autorisations : Permis de construire, Urbanisme, Titre foncier, Autres",
+    "Chantier : Comptes rendus, Suivi, Photos, Réception, Autres",
+    "Marchés et contrats : Devis, Entreprises, Avenants, Autres",
+    "Honoraires et facturation",
+    "Autres"],
+  entreprise: [
+    "Administration : Statuts, RCCM, NIU, Attestations, Autres",
+    "Comptabilité et finances : Factures d'achat, Factures de vente, Banque, Caisse, Fin d'exercice, Autres",
+    "Clients et fournisseurs : Contrats, Devis, Autres",
+    "Fiscal et social : Déclarations, TVA, CNPS, Contrats de travail, Autres",
+    "Courriers et juridique",
+    "Autres"]
+};
+function lireRubriques(texte) {
+  return texte.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
+    const i = l.indexOf(":");
+    const nom = (i < 0 ? l : l.slice(0, i)).trim();
+    const sous = i < 0 ? [] : l.slice(i + 1).split(",").map((x) => x.trim()).filter(Boolean);
+    return { nom, sous };
+  }).filter((r) => r.nom);
+}
+$("cabinet-type").onchange = () => {
+  const t = $("cabinet-type").value;
+  const zone = $("zone-rubriques");
+  if (t === "comptable") { zone.classList.add("cache"); $("cabinet-rubriques").value = ""; return; }
+  $("cabinet-rubriques").value = MODELES_RANGEMENT[t].join("\n");
+  zone.classList.remove("cache");
+};
+
 $("formulaire-cabinet").onsubmit = async (ev) => {
   ev.preventDefault();
   $("bouton-cabinet").disabled = true;
@@ -653,6 +706,17 @@ $("formulaire-cabinet").onsubmit = async (ev) => {
   const email = $("cabinet-email").value.trim().toLowerCase();
   const { error } = await db.rpc("creer_cabinet", {
     p_nom: $("cabinet-nom").value.trim(), p_email_responsable: email, p_nom_responsable: $("cabinet-resp").value.trim() || null });
+  if (!error) {
+    const type = $("cabinet-type").value;
+    const modele = type === "comptable" ? null : lireRubriques($("cabinet-rubriques").value);
+    const r2 = await db.rpc("admin_regler_rangement", { p_email: email, p_type: type, p_modele: modele });
+    if (r2.error) {
+      $("bouton-cabinet").disabled = false;
+      dire("message-cabinet", "Le cabinet est créé mais son rangement n'a pas pu être réglé. Prévenez-moi avant d'ajouter des entreprises.", "err");
+      await ouvrirAdmin($("retour-admin").style.display !== "none");
+      return;
+    }
+  }
   $("bouton-cabinet").disabled = false;
   if (error) {
     const t = error.message || "";
@@ -662,6 +726,7 @@ $("formulaire-cabinet").onsubmit = async (ev) => {
     return;
   }
   $("formulaire-cabinet").reset();
+  $("zone-rubriques").classList.add("cache");
   await ouvrirAdmin($("retour-admin").style.display !== "none");
   dire("message-cabinet", "Cabinet créé. Un e-mail d'invitation vient d'être envoyé à " + email + ". Si rien n'arrive dans quelques minutes, demandez de regarder les courriers indésirables.", "ok");
 };
